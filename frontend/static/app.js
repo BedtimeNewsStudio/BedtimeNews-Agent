@@ -3079,9 +3079,8 @@ function applyTheme(theme, preference) {
   updateThemeToggle();
 }
 
-// sessionStorage rather than localStorage: the choice holds for the rest of
-// this visit, including reloads, but every fresh arrival starts from the OS
-// preference again instead of inheriting a decision made days ago.
+// localStorage keeps the choice across tabs and reloads. sessionStorage is the
+// boot script's fallback when localStorage is unavailable.
 themeToggle.addEventListener("click", () => {
   const next = currentTheme() === "light" ? "dark" : "light";
   applyTheme(next, "user");
@@ -3096,7 +3095,7 @@ themeToggle.addEventListener("click", () => {
 });
 
 // Follow OS changes until the reader uses the icon to choose an explicit
-// theme. A manual choice then holds for the rest of the session.
+// theme. A manual choice then holds across later visits.
 systemThemeQuery.addEventListener("change", () => {
   if (document.documentElement.dataset.themePreference === "system") {
     applyTheme(currentSystemTheme(), "system");

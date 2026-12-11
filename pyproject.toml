@@ -7,11 +7,11 @@
 #
 # Each component (agent, indexer, frontend) keeps its own self-contained
 # pyproject.toml and is still built independently by Docker via `pip install .`.
-# Runtime Python is 3.14: `requires-python` is `==3.14.*`, the Docker images use
-# `python:3.14.8-slim`, and `.python-version` matches that patch release. 3.15
-# waits until the agent's whole dependency chain ships cp315 wheels (blocked on
-# ormsgpack via langgraph-checkpoint and zstandard via langsmith), so all three
-# components move together and release from one tag.
+# Runtime Python is 3.14: `requires-python` is `==3.14.*`. The Docker images use
+# `python:3.14.10-slim`. `.python-version` is the local and CI pin, `3.14.8`.
+# 3.15 waits until the agent's whole dependency chain ships cp315 wheels
+# (blocked on ormsgpack via langgraph-checkpoint and zstandard via langsmith),
+# so all three components move together and release from one tag.
 #
 #   uv sync                     # all components (editable) + dev tooling
 #   uv run ruff check .          # lint

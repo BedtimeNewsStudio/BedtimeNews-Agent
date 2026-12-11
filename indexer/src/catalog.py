@@ -512,14 +512,28 @@ def previous_lineage_targets(
     return targets
 
 
-def drop_registered_snapshot(conn: Connection, snap: SnapshotInfo) -> None:
-    """DROP one snapshot schema and delete its registry row."""
+def drop_registered_snapshot(conn: Connection, snap: SnapshotInfo) -> bool:
+    """DROP one snapshot schema and delete its registry row.
+
+    Returns false when the row is already gone, or was pinned after the caller
+    built its candidate list. That list is read in an earlier transaction, so
+    the pin is checked again here under a row lock. A pin that commits first
+    is left in place; a drop that locks the row first finishes, and the pin
+    then updates nothing.
+    """
     if not _is_snapshot_schema(snap.schema_name):
         raise RuntimeError(f"refusing to drop unexpected schema {snap.schema_name}")
     with transaction(conn) as cursor:
         if not try_advisory_xact_lock(cursor):
             raise RuntimeError("another writer holds the snapshot advisory lock")
         cursor.execute(f"SET LOCAL lock_timeout = '{GC_LOCK_TIMEOUT}'")
+        cursor.execute(
+            "SELECT pinned FROM rag_meta.snapshots WHERE snapshot_id = %s FOR UPDATE",
+            (snap.snapshot_id,),
+        )
+        row = cursor.fetchone()
+        if row is None or row[0]:
+            return False
         cursor.execute(
             sql.SQL("DROP SCHEMA IF EXISTS {s} CASCADE").format(
                 s=sql.Identifier(snap.schema_name)
@@ -529,6 +543,7 @@ def drop_registered_snapshot(conn: Connection, snap: SnapshotInfo) -> None:
             "DELETE FROM rag_meta.snapshots WHERE snapshot_id = %s",
             (snap.snapshot_id,),
         )
+    return True
 
 
 def drop_previous_lineage(conn: Connection) -> list[str]:
@@ -537,7 +552,11 @@ def drop_previous_lineage(conn: Connection) -> list[str]:
         targets = previous_lineage_targets(list_snapshots(cursor), current_lineage())
     dropped: list[str] = []
     for snap in targets:
-        drop_registered_snapshot(conn, snap)
+        if not drop_registered_snapshot(conn, snap):
+            logger.info(
+                "left snapshot %s in place (pinned or already gone)", snap.snapshot_id
+            )
+            continue
         dropped.append(snap.snapshot_id)
         logger.info(
             "dropped previous-lineage snapshot %s (format %s)",
@@ -560,7 +579,12 @@ def collect_garbage(conn: Connection) -> list[str]:
             logger.error("Refusing to drop unexpected schema %s", snap.schema_name)
             continue
         try:
-            drop_registered_snapshot(conn, snap)
+            if not drop_registered_snapshot(conn, snap):
+                logger.info(
+                    "GC left snapshot %s in place (pinned or already gone)",
+                    snap.snapshot_id,
+                )
+                continue
             dropped.append(snap.snapshot_id)
             logger.info("GC dropped snapshot %s (%s)", snap.snapshot_id, reason)
         except RuntimeError as exc:

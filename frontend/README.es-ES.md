@@ -1,6 +1,6 @@
 # Servicio Frontend
 
-[中文](README.md) | [English](README.en.md) | [Español](README.es-ES.md)
+[中文](README.md) | [English](README.en.md) | Español
 
 Frontend web personalizado para la base de conocimiento de BedtimeNews: una
 aplicación de página única estática (HTML/CSS/JS) que aloja tanto el agente de
@@ -18,8 +18,8 @@ completa de la pila.
   ChatGPT/Claude) — oscuro `#212121` / claro `#ffffff`, un único acento verde
   `--accent`, sin degradados de fondo ni acentos decorativos dobles.
   Claro/oscuro siguen `prefers-color-scheme` por defecto; el interruptor SVG
-  sol/luna del encabezado escribe una anulación en `sessionStorage`
-  (sobrevive al recargar, se reinicia en una pestaña nueva).
+  sol/luna del encabezado escribe una anulación en `localStorage`
+  (sobrevive al recargar y en una pestaña nueva; `sessionStorage` es solo el respaldo).
 - **Tokens de color** semánticos (`--bg`, `--surface`, `--line`, `--text`,
   `--text-dim`, `--muted`, `--accent`, `--user-bubble`, …), definidos para
   oscuro en `:root` y sobrescritos bajo `[data-theme="light"]`.
@@ -105,8 +105,8 @@ El frontend:
   servidor la página de inicio, las de programa y las de transcripción, expone
   `/api/starters`, proxy de las APIs de transcripciones y búsqueda por palabras,
   proxy del SSE de
-  `/chat`, las páginas `/search` y `/latest`, robots/sitemap/OpenSearch/enlaces
-  cortos y endpoints de salud
+  `/chat`, las páginas `/search` y `/latest`, instantáneas de fuentes del
+  apéndice, robots/sitemap/OpenSearch/enlaces cortos y endpoints de salud
 - **starters.py** — datos de preguntas de muestra (categorías + preguntas) e
   inicios de búsqueda
 - **static/index.html** — marcado de la página, script de arranque de tema,
@@ -131,14 +131,15 @@ El frontend:
 | GET    | `/transcripts/{doc_id}`          | Página de transcripción renderizada en el servidor                                                        |
 | GET    | `/api/starters`                  | JSON de preguntas de muestra e inicios de búsqueda (`categories`, `search`)                               |
 | GET    | `/api/search`                    | Búsqueda por palabras clave (proxy al agente con `sort`, `channel`, `year`; los códigos de estado se mantienen) |
-| POST   | `/api/search/click`              | Registra de forma anónima un clic en un resultado (en el log; responde 204)                               |
+| POST   | `/api/search/click`              | Registra de forma anónima un clic en un resultado (en el log; responde 204; cuerpo de más de 2048 bytes: `413`) |
 | GET    | `/api/transcripts`               | Índice de transcripciones (proxy)                                                                         |
 | GET    | `/api/transcripts/{doc_id}`      | Una transcripción (proxy; un `doc_id` mal formado da `404` sin llamar al agente)                          |
 | POST   | `/chat`                          | Hace proxy del flujo SSE del agente al navegador (cuerpo de más de 128 KiB: `413`)                        |
 | GET    | `/healthz`                       | Vitalidad de `web` por sí solo (nunca llama al agente): `status`, `version`, `instance`                   |
 | GET    | `/readyz`                        | Disponibilidad de esta instancia: código de estado del `/health` del agente (200 / 503), cuerpo recortado |
 | GET    | `/index.html`                    | Redirección `308` a `/`                                                                                   |
-| GET    | `/robots.txt`                    | Permite todo; apunta al sitemap                                                                           |
+| GET    | `/robots.txt`                    | Permite el rastreo salvo `/snapshots/`; apunta al sitemap                                                 |
+| GET    | `/snapshots/{shard}/{name}`      | Instantánea de una fuente del apéndice: texto renderizado, o un PDF/imagen/archivo original (`noindex`; `404` si `SNAPSHOTS_DIR` no está definido) |
 | GET    | `/sitemap.xml`                   | Inicio, `/latest`, listas por programa y cada transcripción                                               |
 | GET    | `/opensearch.xml`                | Descripción OpenSearch; la búsqueda del navegador apunta a `/search?q=`                                   |
 | GET    | `/s/{short_id}`                  | Enlace corto, `302` a la transcripción                                                                    |
@@ -202,6 +203,7 @@ AGENT_BACKEND_HOST=localhost AGENT_BACKEND_PORT=8000 \
 | `APP_VERSION`                | (vacío)                | Versión en la cabecera y en `/healthz`; compose la toma de `APP_IMAGE_TAG`, o de `IMAGE_TAG` si no se define (`latest`/vacío recurre a la versión del paquete) |
 | `APP_INSTANCE`               | `local`                | Etiqueta de instancia que informa `/healthz` (el nombre del proyecto compose en despliegues blue-green)                                                        |
 | `PUBLIC_BASE_URL`            | `https://bedtime.blog` | Origen de las URL canónicas, del sitemap y de robots, y de los enlaces del sitio en una respuesta copiada (la página lo lee de una etiqueta meta `public-base-url`)                                                                                                          |
+| `SNAPSHOTS_DIR`              | (sin definir)          | Directorio de instantáneas de fuentes del apéndice; `/snapshots/…` responde `404` si no está definido. Compose lo fija en `/snapshots`                                    |
 
 ### Endpoints de salud
 
@@ -227,8 +229,9 @@ Python: la imagen no incluye `curl`).
   FastAPI están desactivados, y el proxy de transcripciones solo reenvía una
   URI de transcripción validada, de modo que ningún otro endpoint del agente es
   accesible desde fuera.
-- `/chat` lee como máximo 128 KiB de cuerpo (`413` si se supera); el agente
-  valida los límites de la pregunta y del historial.
+- `/chat` lee como máximo 128 KiB y `/api/search/click` como máximo 2048 bytes
+  (`413` antes de conservar el resto del cuerpo); el agente valida los límites
+  de la pregunta y del historial.
 - Los fallos del upstream llegan al navegador como un mensaje genérico; los
   detalles solo se registran en el log.
 - Cada respuesta lleva Content-Security-Policy (`frame-ancestors 'none'`,

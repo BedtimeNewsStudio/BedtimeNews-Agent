@@ -1,6 +1,6 @@
 # Agent 服务
 
-[中文](README.md) | [English](README.en.md) | [Español](README.es-ES.md)
+中文 | [English](README.en.md) | [Español](README.es-ES.md)
 
 智能 RAG 服务，实现路由、查询优化、语义检索、基于检索文档的回答生成与节目引用。
 
@@ -30,9 +30,9 @@
 Indexer 把知识库发布为不可变的快照（`rag_s<id>` schema），登记在
 `rag_meta.snapshots` 中；参见 [Indexer README](../indexer/README.md#数据库结构)。Agent：
 
-- **选择**已发布快照中 `format_version` 受支持（`SUPPORTED_FORMATS` 为 `{1, 2, 3, 4}`）、
+- **选择**已发布快照中 `format_version` 受支持（`SUPPORTED_FORMATS` 为 `{1, 2, 3, 4, 5}`）、
   且向量空间（`<embedding.model>@<EMBEDDING_DIM>`，或 `embedding.space_id`）与自身一致的快照——
-  先取最高格式，再取最新发布的。format 2–4 带有章节锚点，format 4 提供分词搜索。只支持 `{1}` 的进程继续读 format 1。
+  先取最高格式，再取最新发布的。format 2–5 带有章节锚点，format 5 提供分词搜索（`search_postings`）。只支持 `{1}` 的进程继续读 format 1。
   选中的快照若仍是 format 1，它没有 `heading_anchor`，引用也不带 hash。
   设置 `RAG_SNAPSHOT` 时直接固定使用该快照 ID。
   在 Indexer 创建 `rag_meta` 之前，原有的 `rag` schema 被当作隐式快照 `legacy` 读取；
@@ -40,8 +40,10 @@ Indexer 把知识库发布为不可变的快照（`rag_s<id>` schema），登记
   无需重启即可生效。聊天和阅读器使用内存选择；搜索翻页会查询 `rag_meta` 验证游标快照；
 - **每个请求固定在开始时的快照上**：一次 `/chat` 回答中的每次检索、每个阅读器响应都只读一个快照，
   即使期间发布了新快照；
-- 数据库或可读快照不可用时不会退出：此时处于未就绪状态（`/health` 返回 `503`），`/chat` 和
-  `/transcripts` 返回 `503`，轮询线程持续重试；
+- 数据库或可读快照不可用时不会退出。尚未选中快照时处于未就绪状态（`/health`、`/chat` 和
+  `/transcripts` 返回 `503`），轮询线程持续重试。已经选中快照之后，后续的数据库错误仍保留该快照：
+  `/health` 返回 `503`，`/transcripts` 和 `/search` 返回 `503`，`/chat` 按普通流水线错误失败
+  （非流式 `500`，流式为 `error` 事件）；
 - 设置了 `POSTGRES_AGENT_PASSWORD` 时以只读角色 `rag_agent` 连接（即使遭受 prompt 注入也无法修改任何数据）；
   否则回退到数据库超级用户并记录警告。
 
@@ -226,7 +228,7 @@ curl -G 'http://127.0.0.1:18001/search' \
 | `200`       | 返回结果；无命中时 `results` 为空且 `total = 0`                       |
 | `410`       | 游标快照不存在、已退役、已回收或不兼容；重新搜索                      |
 | `422`       | 查询、数量限制或游标无效、分析后无有效词，或分析后的词序/每页条数改变 |
-| `503`       | 搜索索引未就绪（含 format 1/2/3），或数据库/服务不可用                |
+| `503`       | 搜索索引未就绪（含 format 1/2/3/4），或数据库/服务不可用             |
 
 [已完成的后端设计](../docs/designs/20261018_keyword-search-backend.md)说明 GIN 词级索引、
 精确校验、评分和快照生命周期。在仓库根目录执行以下命令：第一条对 localhost 样本做只读
@@ -248,7 +250,7 @@ uv run --no-sync python scripts/test_keyword_search_e2e.py --lifecycle
 ### GET /transcripts/{doc_id}
 
 按精确 URI 返回一篇渲染后的文稿（如
-`/transcripts/ShuiQianXiaoXi/0501-0600/0588.md`）：字段同上，另加 `body_html`。
+`/transcripts/ShuiQianXiaoXi/0501-0600/0588.md`）：字段同上，另加 `body_html`；快照含该列时还有 `body_markdown`。
 只接受规范的相对 `.md` URI，其它输入或未知 URI 返回 `404`。`ETag`/`304`/`503` 行为相同。
 
 ### GET /health
@@ -270,7 +272,7 @@ uv run --no-sync python scripts/test_keyword_search_e2e.py --lifecycle
     "source_commit": "a1b2c3d..."
   },
   "embedding_space": "Qwen/Qwen3-Embedding-4B@2560",
-  "supported_formats": [1, 2, 3, 4],
+  "supported_formats": [1, 2, 3, 4, 5],
   "pinned_by_config": null,
   "checked_at": "2026-10-07T10:15:38Z",
   "indexer_status": {

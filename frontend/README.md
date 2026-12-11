@@ -1,6 +1,6 @@
 # Frontend 服务
 
-[中文](README.md) | [English](README.en.md) | [Español](README.es-ES.md)
+中文 | [English](README.en.md) | [Español](README.es-ES.md)
 
 睡前消息知识库的自定义 Web 前端：聊天问答与站内文稿阅读一体的单页应用
 （HTML/CSS/JS），由轻量 FastAPI 服务托管，并将聊天流与文稿 API 代理到内部
@@ -13,7 +13,7 @@ agent 后端；文稿列表与正文阅读器同源托管于 `/transcripts`。
 - **主题：** 纯色 chatbot 配色（近 ChatGPT / Claude 默认观感）——深色底
   `#212121`、浅色底 `#ffffff`，单一绿色主强调色 `--accent`，无背景渐变、
   无双强调色装饰。浅/深默认跟随 `prefers-color-scheme`；页头 SVG 太阳/
-  月亮切换写入 `sessionStorage`（刷新保留，新开标签回到系统偏好）。
+  月亮切换写入 `localStorage`（刷新和新开标签都保留；`sessionStorage` 仅作后备）。
 - **颜色令牌**语义化、可换肤（`--bg`、`--surface`、`--line`、`--text`、
   `--text-dim`、`--muted`、`--accent`、`--user-bubble` 等），深色在
   `:root`，浅色在 `[data-theme="light"]`。
@@ -70,7 +70,7 @@ Frontend：
 
 - **server.py** — FastAPI：托管 `static/`，服务端渲染首页、栏目页与文稿页，
   `/api/starters`、文稿与关键词搜索 API 代理、`/chat` SSE 代理、
-  `/search`、`/latest` 页面、robots/sitemap/OpenSearch/短链接、健康检查端点
+  `/search`、`/latest` 页面、附录来源快照、robots/sitemap/OpenSearch/短链接、健康检查端点
 - **starters.py** — 示例问题数据（类别 + 问题）与搜索 starter
 - **static/index.html** — 标记、主题引导脚本、底栏 tab、对话模板
 - **static/styles.css** — 纯色设计令牌与桌面/手机布局
@@ -91,14 +91,15 @@ Frontend：
 | GET  | `/transcripts/{doc_id}`          | 服务端渲染的文稿页                                                         |
 | GET  | `/api/starters`                  | 示例问题与搜索 starter JSON（`categories`、`search`）                      |
 | GET  | `/api/search`                    | 关键词搜索（代理 agent，含 `sort`、`channel`、`year`；状态码透传）        |
-| POST | `/api/search/click`              | 匿名记录一次搜索结果点击（写入日志，返回 204）                             |
+| POST | `/api/search/click`              | 匿名记录一次搜索结果点击（写入日志，返回 204；请求体超过 2048 字节：`413`） |
 | GET  | `/api/transcripts`               | 文稿索引（代理 agent）                                                     |
 | GET  | `/api/transcripts/{doc_id}`      | 单篇文稿（代理 agent；格式不合法的 `doc_id` 直接返回 `404`，不调用 agent） |
 | POST | `/chat`                          | 将 agent 的 SSE 流代理给浏览器（请求体超过 128 KiB：`413`）                |
 | GET  | `/healthz`                       | 仅 `web` 自身的存活检查（从不调用 Agent）：`status`、`version`、`instance` |
 | GET  | `/readyz`                        | 本实例的就绪检查：Agent `/health` 的状态码（200 / 503），响应体经裁剪      |
 | GET  | `/index.html`                    | `308` 重定向到 `/`                                                         |
-| GET  | `/robots.txt`                    | 允许全部抓取，并指向 sitemap                                               |
+| GET  | `/robots.txt`                    | 允许抓取，但禁止 `/snapshots/`，并指向 sitemap                             |
+| GET  | `/snapshots/{shard}/{name}`      | 附录来源快照：渲染的网页文本，或原始 PDF/图片等文件（`noindex`；未设置 `SNAPSHOTS_DIR` 时 `404`） |
 | GET  | `/sitemap.xml`                   | 首页、`/latest`、各栏目列表及全部文稿                                      |
 | GET  | `/opensearch.xml`                | OpenSearch 描述，浏览器站内搜索指向 `/search?q=`                           |
 | GET  | `/s/{short_id}`                  | 短链接，`302` 跳转到文稿                                                   |
@@ -156,6 +157,7 @@ AGENT_BACKEND_HOST=localhost AGENT_BACKEND_PORT=8000 \
 | `APP_VERSION`                | （空）                 | 页头与 `/healthz` 显示的版本；compose 取自 `APP_IMAGE_TAG`，未设置时回退为 `IMAGE_TAG`（`latest`/空时回退为包版本） |
 | `APP_INSTANCE`               | `local`                | `/healthz` 报告的实例标签（蓝绿部署时为 compose 项目名）                                                            |
 | `PUBLIC_BASE_URL`            | `https://bedtime.blog` | canonical、sitemap 与 robots 中 URL 的源站，也是复制回答时站内链接的前缀（页面从 `public-base-url` meta 标签读取）                                                                        |
+| `SNAPSHOTS_DIR`              | （未设置）         | 附录来源快照目录；未设置时 `/snapshots/…` 返回 `404`。compose 设为 `/snapshots`                               |
 
 ### 健康检查端点
 
@@ -173,7 +175,7 @@ compose 文件以 `/healthz` 作为 `web` 的健康检查（镜像中没有 `cur
 
 - 只提供上表中的路径与 `static/` 中的文件：FastAPI 的 `/docs`、`/redoc` 与 `/openapi.json` 已关闭；
   文稿代理只转发校验过的文稿 URI，因此外部无法访问 agent 的其他端点。
-- `/chat` 最多读取 128 KiB 请求体（超出返回 `413`）；问题与历史的长度由 agent 校验。
+- `/chat` 最多读取 128 KiB 请求体，`/api/search/click` 最多读取 2048 字节（超出都在读完之前返回 `413`）；问题与历史的长度由 agent 校验。
 - 上游故障只以通用提示返回给浏览器，细节仅写入日志。
 - 每个响应都带有 Content-Security-Policy（`frame-ancestors 'none'`、
   `object-src 'none'`、`base-uri 'none'` 等）、`X-Content-Type-Options`、

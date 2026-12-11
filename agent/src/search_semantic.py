@@ -75,9 +75,10 @@ def semantic_hits(schema: str, format_version: int, query: str) -> list[Semantic
             include_text=True,
             format_version=format_version,
         )
-    except Exception:
+    except Exception as exc:
         logger.warning(
-            "Semantic search unavailable; keyword ranking only", exc_info=True
+            "Semantic search unavailable; keyword ranking only (%s)",
+            type(exc).__name__,
         )
         return []
     hits: dict[str, SemanticHit] = {}
@@ -140,6 +141,8 @@ def rerank(query: str, documents: list[str]) -> list[float] | None:
         for item in results:
             scores[item["index"]] = float(item["relevance_score"])
         return scores
-    except Exception:
-        logger.warning("Rerank unavailable; fused ranking kept", exc_info=True)
+    except Exception as exc:
+        logger.warning(
+            "Rerank unavailable; fused ranking kept (%s)", type(exc).__name__
+        )
         return None

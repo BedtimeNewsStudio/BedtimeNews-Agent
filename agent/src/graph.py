@@ -318,8 +318,11 @@ def _condense_node(state: AgentState) -> AgentState:
 
     try:
         resolved = str(_fast_llm.invoke(messages).content).strip()
-    except Exception:  # a failed rewrite must not fail the turn
-        logger.exception("[CONDENSE] rewrite failed; falling back to raw question")
+    except Exception as exc:  # a failed rewrite must not fail the turn
+        logger.warning(
+            "[CONDENSE] rewrite failed; falling back to raw question (%s)",
+            type(exc).__name__,
+        )
         resolved = ""
 
     # Guard against the model explaining itself or answering instead of rewriting.

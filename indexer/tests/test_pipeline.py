@@ -372,6 +372,56 @@ def test_self_check_rejects_a_model_mismatch(corpus, fake_embed, query, monkeypa
     assert snapshot_schemas(query) == set()
 
 
+def test_invalid_embedding_body_publishes_with_zero_chunks(corpus, fake_embed, query):
+    uri = "ShuiQianXiaoXi/0001-0100/0009.md"
+    corpus.write(
+        uri,
+        "# 坏标题\n\n发布日期 2026-01-01\n\n## 正文\n\n"
+        + _body("bad")
+        + "\n\n### 不该出现\n\n更多正文\n\n## 附录\n\n订正\n",
+    )
+    result = build()
+    assert result.result == "published", result.error
+    schema = snapshot_rows(query)[-1][1]
+    assert (
+        query(
+            f'SELECT count(*) FROM "{schema}".document_chunks WHERE doc_id = %s',
+            (uri,),
+        )[0][0]
+        == 0
+    )
+    assert query(f'SELECT count(*) FROM "{schema}".transcripts')[0][0] == 5
+    body = query(
+        f'SELECT body_text FROM "{schema}".search_documents WHERE doc_id = %s',
+        (uri,),
+    )[0][0]
+    assert "更多正文" in body
+
+
+def test_drop_skips_a_snapshot_pinned_after_it_was_listed(
+    corpus, fake_embed, query, database
+):
+    from dataclasses import replace
+
+    result = build()
+    assert result.result == "published", result.error
+    conn = psycopg2.connect(**_pg_kwargs(database))
+    try:
+        with conn.cursor() as cur:
+            snap = catalog.get_snapshot(cur, result.snapshot_id)
+        assert snap is not None and snap.pinned is False
+        catalog.set_pinned(conn, result.snapshot_id, True)
+        assert catalog.drop_registered_snapshot(conn, replace(snap, pinned=False)) is (
+            False
+        )
+        with conn.cursor() as cur:
+            kept = catalog.get_snapshot(cur, result.snapshot_id)
+        assert kept is not None and kept.pinned is True
+        assert snap.schema_name in snapshot_schemas(query)
+    finally:
+        conn.close()
+
+
 def test_self_check_rejects_a_transcript_without_chunks(corpus, fake_embed, query):
     corpus.write("ShuiQianXiaoXi/0001-0100/0009.md", "# 空\n\n发布日期 2026-01-01\n")
     result = build()

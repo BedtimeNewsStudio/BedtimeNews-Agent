@@ -12,7 +12,12 @@ from fastapi import FastAPI, HTTPException, Query, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 
-from .chat import ChatTimeout, nonstream_chat_with_limit, stream_chat
+from .chat import (
+    CHAT_UNAVAILABLE_MESSAGE,
+    ChatTimeout,
+    nonstream_chat_with_limit,
+    stream_chat,
+)
 from .models import ChatRequest, ChatResponse
 from .search import SearchOptions, SearchResponse, search
 from .settings import settings
@@ -146,9 +151,12 @@ async def chat(request: ChatRequest):
             status_code=status.HTTP_504_GATEWAY_TIMEOUT, detail=str(e)
         ) from e
     except SnapshotUnavailable as e:
+        # Same fixed text as the stream path. The poller's reason can name the
+        # vector space and a pinned snapshot id, and it stays in the log.
+        logger.warning("Chat unavailable: %s", e)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Knowledge base unavailable: {e}",
+            detail=CHAT_UNAVAILABLE_MESSAGE,
         ) from e
     except Exception as e:
         # The exception text stays in the log; it can carry upstream URLs,

@@ -125,6 +125,19 @@ def test_stream_without_a_snapshot_says_the_archive_is_unavailable(monkeypatch):
     assert events == [{"type": "error", "content": chat.CHAT_UNAVAILABLE_MESSAGE}]
 
 
+def test_nonstream_without_a_snapshot_hides_the_reason(client, monkeypatch):
+    from src.snapshots import SnapshotUnavailable
+
+    def no_snapshot(_question, _history):
+        raise SnapshotUnavailable("no published snapshot in vector space x")
+
+    monkeypatch.setattr(chat, "agent_query", no_snapshot)
+    response = client.post("/chat", json={"question": "q"})
+    assert response.status_code == 503
+    assert response.json() == {"detail": chat.CHAT_UNAVAILABLE_MESSAGE}
+    assert "vector space" not in response.text
+
+
 def test_nonstream_failure_is_a_500_without_internal_detail(client, monkeypatch):
     def broken(_question, _history):
         raise RuntimeError("provider said: invalid api key sk-123")

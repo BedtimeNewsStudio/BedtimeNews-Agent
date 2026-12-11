@@ -1,6 +1,6 @@
 # Indexer Service
 
-[中文](README.md) | [English](README.en.md) | [Español](README.es-ES.md)
+[中文](README.md) | English | [Español](README.es-ES.md)
 
 Automated document embedding pipeline for the BedtimeNews archive. Clones the transcript repository, chunks and embeds the transcripts, and publishes the result to PostgreSQL + pgvector as **immutable, versioned snapshots** that the agent reads. The indexer is the only writer to the database.
 
@@ -197,7 +197,7 @@ rag_s<id>   read-only snapshots: document_chunks / documents / transcripts / ind
 - `doc_id`: the transcript's URI, **including `.md`**, e.g. `ShuiQianXiaoXi/0501-0600/0588.md` — byte-for-byte the key used by the upstream `URI映射.md`
 - `chunk_index`: 0-based index within document
 - `heading`: section heading, when there is one; empty for the preamble
-- `heading_anchor`: that section's anchor, the same string as the topic `h2` `id` in the reader. An empty string means no URL fragment. This column exists in formats 2, 3, and 4, not format 1
+- `heading_anchor`: that section's anchor, the same string as the topic `h2` `id` in the reader. An empty string means no URL fragment. This column exists in format 2 and later, not format 1
 - `text`: chunk content
 - `word_count`: number of words
 - `embedding`: `halfvec(N)`, `N` being the dimension of the snapshot's vector space. The column **type** is intentionally fixed to `halfvec`: it fits any model up to 4000 dims at half the storage with negligible recall loss. An HNSW index (`halfvec_cosine_ops`, pgvector defaults `m=16`, `ef_construction=64`) serves the agent's nearest-neighbour search
@@ -218,6 +218,7 @@ Titles come from the upstream `URI映射.md`. A general rule (`{channel}/{bucket
 - `canonical_title` / `source_title`: standardised title and the transcript's own `#` title
 - `channel`, `publication_date`: channel name and the date on the `发布日期 YYYY-MM-DD | ...` header line (the only accepted form: a plain ISO date, optionally followed by `|` and the source links; the bold `**发布日期**` form is not read and leaves the date empty)
 - `body_html`: the rendered page served by the agent's `/transcripts` API. A body topic `h2` carries an `id` equal to its anchor. A projection-version change re-renders and does not re-embed
+- `body_markdown`: the downloadable source Markdown. A projection-version change rewrites it and does not re-embed
 - `source_hash`, `projection_version`: re-render triggers (source edits or a renderer change)
 
 **`search_documents` / `search_statistics` / `search_postings`** (format 5):

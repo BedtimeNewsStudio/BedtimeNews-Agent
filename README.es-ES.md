@@ -10,7 +10,7 @@
 <p align="center">
   <a href="README.md">中文</a> |
   <a href="README.en.md">English</a> |
-  <a href="README.es-ES.md">Español</a>
+  Español
 </p>
 
 El sitio web de la base de conocimiento de BedtimeNews (睡前消息): pregunta al

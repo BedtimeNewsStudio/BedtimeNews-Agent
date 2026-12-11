@@ -1,6 +1,6 @@
 # Frontend Service
 
-[中文](README.md) | [English](README.en.md) | [Español](README.es-ES.md)
+[中文](README.md) | English | [Español](README.es-ES.md)
 
 Custom web frontend for the BedtimeNews knowledge base: a static single-page
 app (HTML/CSS/JS) serving both the chat agent and the in-app transcript
@@ -15,8 +15,8 @@ See the [main README](../README.en.md) for full-stack setup.
 - **Theme:** a flat chatbot palette (ChatGPT/Claude-like defaults) — dark
   `#212121` / light `#ffffff`, one green `--accent`, no page gradients and no
   dual decorative accents. Light/dark follow `prefers-color-scheme` by default;
-  the masthead SVG sun/moon toggle writes a `sessionStorage` override (survives
-  reload, resets on a new tab).
+  the masthead SVG sun/moon toggle writes a `localStorage` override (survives
+  reload and a new tab; `sessionStorage` is only the fallback).
 - **Color tokens** are semantic (`--bg`, `--surface`, `--line`, `--text`,
   `--text-dim`, `--muted`, `--accent`, `--user-bubble`, …), defined for dark in
   `:root` and overridden under `[data-theme="light"]`.
@@ -89,8 +89,8 @@ The frontend:
 
 - **server.py** — FastAPI: `static/`, server-rendered home, channel and
   transcript pages, `/api/starters`, transcript and keyword-search API proxies,
-  `/chat` SSE proxy, the `/search` and `/latest` pages,
-  robots/sitemap/OpenSearch/short links, health endpoints
+  `/chat` SSE proxy, the `/search` and `/latest` pages, appendix source
+  snapshots, robots/sitemap/OpenSearch/short links, health endpoints
 - **starters.py** — sample-question data (categories + questions) and search
   starters
 - **static/index.html** — markup, theme boot, mobile tab bar, turn templates
@@ -113,14 +113,15 @@ The frontend:
 | GET    | `/transcripts/{doc_id}`          | Server-rendered transcript page                                                            |
 | GET    | `/api/starters`                  | Sample questions and search starters JSON (`categories`, `search`)                         |
 | GET    | `/api/search`                    | Keyword search (proxied to the agent with `sort`, `channel`, `year`; status codes pass through) |
-| POST   | `/api/search/click`              | Log one search-result click anonymously (to the log; returns 204)                          |
+| POST   | `/api/search/click`              | Log one search-result click anonymously (to the log; returns 204; body over 2048 bytes: `413`) |
 | GET    | `/api/transcripts`               | Transcript index (proxied)                                                                 |
 | GET    | `/api/transcripts/{doc_id}`      | One transcript (proxied; a malformed `doc_id` is a `404` without calling the agent)        |
 | POST   | `/chat`                          | Proxies the agent SSE stream (body over 128 KiB: `413`)                                    |
 | GET    | `/healthz`                       | Liveness of `web` alone (never calls the agent): `status`, `version`, `instance`           |
 | GET    | `/readyz`                        | Readiness of this instance: status code of the agent's `/health` (200 / 503), trimmed body |
 | GET    | `/index.html`                    | `308` redirect to `/`                                                                      |
-| GET    | `/robots.txt`                    | Allows all; points at the sitemap                                                          |
+| GET    | `/robots.txt`                    | Allows crawling except `/snapshots/`; points at the sitemap                                 |
+| GET    | `/snapshots/{shard}/{name}`      | Appendix source snapshot: rendered page text, or an original PDF/image/file (`noindex`; `404` when `SNAPSHOTS_DIR` is unset) |
 | GET    | `/sitemap.xml`                   | Home, `/latest`, channel lists, every transcript                                           |
 | GET    | `/opensearch.xml`                | OpenSearch description; browser site search points at `/search?q=`                         |
 | GET    | `/s/{short_id}`                  | Short link, `302` to the transcript                                                        |
@@ -183,6 +184,7 @@ AGENT_BACKEND_HOST=localhost AGENT_BACKEND_PORT=8000 \
 | `APP_VERSION`                | (empty)                | Masthead and `/healthz` version; compose sets it from `APP_IMAGE_TAG`, falling back to `IMAGE_TAG` (`latest`/empty falls back to the package version) |
 | `APP_INSTANCE`               | `local`                | Instance label reported by `/healthz` (the compose project name in blue-green deployments)                                                            |
 | `PUBLIC_BASE_URL`            | `https://bedtime.blog` | Origin for canonical, sitemap and robots URLs, and for the site links in a copied answer (read by the page from a `public-base-url` meta tag) |
+| `SNAPSHOTS_DIR`              | (unset)                | Appendix source-snapshot directory; `/snapshots/…` is `404` when unset. Compose sets `/snapshots`                      |
 
 ### Health endpoints
 
@@ -207,8 +209,9 @@ the image has no `curl`).
   `/openapi.json` are disabled, and the transcript proxy only forwards a
   validated transcript URI, so no other agent endpoint is reachable from
   outside.
-- `/chat` reads at most 128 KiB of request body (`413` beyond that); the agent
-  validates the question and history limits.
+- `/chat` reads at most 128 KiB and `/api/search/click` at most 2048 bytes
+  (`413` before the rest of the body is kept); the agent validates the question
+  and history limits.
 - Upstream failures reach the browser as a generic message; details are only
   logged.
 - Every response carries a Content-Security-Policy (`frame-ancestors 'none'`,

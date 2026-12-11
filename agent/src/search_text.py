@@ -7,7 +7,6 @@ discovered word list, normalization and stopwords is part of SEARCH_VERSION.
 
 import hashlib
 import logging
-import re
 import unicodedata
 from pathlib import Path
 
@@ -122,11 +121,3 @@ def query_tokens(query: str) -> list[tuple[str, int, int]]:
 
 def term_weight(term: str) -> float:
     return 0.15 if term in _INTENT_TERMS else 1.0
-
-
-def proximity_patterns(terms: list[str]) -> list[str]:
-    """A bounded proximity bonus, never a requirement for candidate recall."""
-    return [
-        re.escape(a) + r"[^\n]{0,12}" + re.escape(b)
-        for a, b in zip(terms, terms[1:], strict=False)
-    ]

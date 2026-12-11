@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import re
@@ -244,6 +245,38 @@ def test_search_click_is_logged_anonymously(client):
         == 422
     )
     assert client.post("/api/search/click", content="x" * 4096).status_code == 413
+
+
+def test_search_click_reads_through_the_capped_body(client, monkeypatch):
+    seen = {}
+
+    async def capped(request, limit):
+        seen["limit"] = limit
+        return (
+            b'{"q":"a","doc_id":"a.md","rank":1,"match":"keyword",'
+            b'"mode":"keyword","snapshot_id":"s"}'
+        )
+
+    monkeypatch.setattr(server, "_read_capped_body", capped)
+    assert client.post("/api/search/click", content=b"{}").status_code == 204
+    assert seen["limit"] == server.SEARCH_CLICK_MAX_BYTES
+
+
+def test_capped_body_stops_reading_past_the_limit():
+    yielded = 0
+
+    class Request:
+        headers: dict[str, str] = {}
+
+        async def stream(self):
+            nonlocal yielded
+            for _ in range(5):
+                yielded += 1
+                yield b"x" * 1000
+
+    body = asyncio.run(server._read_capped_body(Request(), 1500))
+    assert body is None
+    assert yielded == 2
 
 
 def test_search_proxy_passes_agent_error_status_through(client, monkeypatch):

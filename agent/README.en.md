@@ -1,6 +1,6 @@
 # Agent Service
 
-[中文](README.md) | [English](README.en.md) | [Español](README.es-ES.md)
+[中文](README.md) | English | [Español](README.es-ES.md)
 
 Agentic RAG service implementing routing, query optimization, semantic
 retrieval, document-conditioned answer generation, and episode citations.
@@ -35,10 +35,10 @@ schemas) registered in `rag_meta.snapshots`; see the
 [indexer README](../indexer/README.en.md#database-schema). The agent:
 
 - **selects** the published snapshot whose `format_version` it supports
-  (`SUPPORTED_FORMATS` is `{1, 2, 3, 4}`) and whose vector space
+  (`SUPPORTED_FORMATS` is `{1, 2, 3, 4, 5}`) and whose vector space
   (`<embedding.model>@<EMBEDDING_DIM>`, or `embedding.space_id`) equals its
-  own — highest format first, then the most recently published. Formats 2–4
-  have section anchors; format 4 provides segmented-word search. A process that supports only `{1}` keeps reading format 1.
+  own — highest format first, then the most recently published. Formats 2–5
+  have section anchors; format 5 provides segmented-word search (`search_postings`). A process that supports only `{1}` keeps reading format 1.
   A selected format 1 snapshot has no `heading_anchor`, and its citations have
   no hash. `RAG_SNAPSHOT` pins one snapshot ID instead. Before the indexer has created `rag_meta`, the
   original `rag` schema is read as the implicit snapshot `legacy`;
@@ -48,9 +48,12 @@ schemas) registered in `rag_meta.snapshots`; see the
 - **pins each request** to the snapshot current when it starts: every
   retrieval of one `/chat` answer, and each reader response, reads one
   snapshot even if a new one is published meanwhile;
-- stays up when the database or a readable snapshot is unavailable: it is then
-  not ready (`/health` returns `503`), `/chat` and `/transcripts` return `503`,
-  and the poller keeps retrying;
+- stays up when the database or a readable snapshot is unavailable. With no
+  snapshot selected, `/health`, `/chat` and `/transcripts` return `503` and the
+  poller keeps retrying. After a snapshot has been selected, a later database
+  error keeps that snapshot in memory: `/health` returns `503`, `/transcripts`
+  and `/search` return `503`, and `/chat` fails as a normal pipeline error
+  (`500`, or the stream `error` event);
 - connects as the read-only role `rag_agent` when `POSTGRES_AGENT_PASSWORD` is
   set (it cannot modify any data even under prompt injection); otherwise it
   falls back to the database superuser and logs a warning.
@@ -256,7 +259,7 @@ cannot override `RAG_SNAPSHOT`. A null cursor means there is no next page.
 | `200`       | Results, or an empty `results` list with `total = 0` when no indexed word matches                            |
 | `410`       | Cursor snapshot missing, retired, dropped, or incompatible; restart the search                               |
 | `422`       | Invalid query/limits/cursor, no searchable words after analysis, or changed analyzed word order or page size |
-| `503`       | Search index not ready (including formats 1/2/3), or database/service unavailable                            |
+| `503`       | Search index not ready (including formats 1–4), or database/service unavailable                               |
 
 The [completed backend design](../docs/designs/20261018_keyword-search-backend.md)
 describes the GIN word index, exact verification, scoring, and snapshot
@@ -282,7 +285,7 @@ when the database or a readable snapshot is unavailable.
 
 One rendered transcript by its exact URI (e.g.
 `/transcripts/ShuiQianXiaoXi/0501-0600/0588.md`): the same fields plus
-`body_html`. Only canonical relative `.md` URIs are accepted; anything else,
+`body_html` and, when the snapshot has the column, `body_markdown`. Only canonical relative `.md` URIs are accepted; anything else,
 or an unknown URI, returns `404`. Same `ETag`/`304`/`503` behaviour.
 
 ### GET /health
@@ -306,7 +309,7 @@ old): it does not query the database or call a model.
     "source_commit": "a1b2c3d..."
   },
   "embedding_space": "Qwen/Qwen3-Embedding-4B@2560",
-  "supported_formats": [1, 2, 3, 4],
+  "supported_formats": [1, 2, 3, 4, 5],
   "pinned_by_config": null,
   "checked_at": "2026-10-07T10:15:38Z",
   "indexer_status": {

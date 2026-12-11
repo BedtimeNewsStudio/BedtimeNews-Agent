@@ -324,9 +324,10 @@ def prepare(conn: Connection, plan: BuildPlan) -> Prepared:
         if source is None:
             source = load_indexable_source(uri)
             plan.changes.loaded_sources[uri] = source
+        # A body the chunker rejects (a non-topic heading, a footnote, a wrapped
+        # title) is logged there and contributes no chunks. The search projection
+        # below still covers it, and the run publishes the other transcripts.
         chunks = chunk_document(source.document)
-        if not chunks and (violation := chunker._body_violation(source.document.text)):
-            raise SelfCheckFailed(f"Invalid embedding body {uri}: {violation}")
         for chunk in chunks:
             item = PreparedChunk(chunk, text_hash(chunk.text), None)
             prepared.append(item)

@@ -6,9 +6,9 @@ Responsibilities:
 - Server-render the transcript pages (/, /transcripts?channel=…,
   /transcripts/<URI>), robots.txt, sitemap.xml and short links (/s/<id>)
 - Expose the sample questions as JSON at /api/starters
-- Proxy the chat stream (/chat) and the transcript APIs (/api/transcripts…)
-  to the internal agent backend (the sample overlay separately binds the
-  backend API to loopback; there is no frontend search proxy)
+- Proxy the chat stream (/chat), keyword search (/api/search) and the
+  transcript APIs (/api/transcripts…) to the internal agent backend (the
+  sample overlay separately binds the backend API to loopback)
 - Report liveness (/healthz) and readiness (/readyz)
 
 The agent's /chat endpoint speaks Server-Sent Events:
@@ -1141,8 +1141,8 @@ class SearchClick(BaseModel):
 @app.post("/api/search/click", status_code=204)
 async def search_click(request: Request) -> Response:
     """Log one result click as a JSON line for tuning (scripts/search_clicks.py)."""
-    body = await request.body()
-    if len(body) > SEARCH_CLICK_MAX_BYTES:
+    body = await _read_capped_body(request, SEARCH_CLICK_MAX_BYTES)
+    if body is None:
         return Response(status_code=413)
     try:
         click = SearchClick.model_validate_json(body)

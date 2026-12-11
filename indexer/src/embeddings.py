@@ -1,7 +1,13 @@
 """Embedding generation against the configured OpenAI-compatible endpoint."""
 
+import hashlib
 import logging
+import os
+import shutil
+import tempfile
+from pathlib import Path
 
+import requests
 import tiktoken
 from openai import OpenAI as OpenAIClient
 from tenacity import retry, stop_after_attempt, wait_exponential
@@ -9,6 +15,17 @@ from tenacity import retry, stop_after_attempt, wait_exponential
 from .settings import settings
 
 logger = logging.getLogger(__name__)
+
+# tiktoken's cl100k_base blob, shipped beside this module. The library fetches
+# it with requests.get and no timeout; a server that accepts and never answers
+# would hold the scheduler thread, and the run lock, until the process is
+# killed. The file is copied into tiktoken's cache before any load. A request
+# for some other encoding still gets this deadline.
+_CL100K_URL = (
+    "https://openaipublic.blob.core.windows.net/encodings/cl100k_base.tiktoken"
+)
+_VENDORED_CL100K = Path(__file__).with_name("cl100k_base.tiktoken")
+ENCODING_TIMEOUT_S = 60.0
 
 # Module-level client singleton, pointed at the embedding endpoint from config.yml
 _client = OpenAIClient(**settings.embedding.client_kwargs())
@@ -52,6 +69,44 @@ def generate_embeddings(texts: list[str]) -> list[list[float]]:
     return _merge_split_embeddings(all_embeddings, original_indices, len(texts))
 
 
+def _cache_vendored_cl100k() -> None:
+    """Copy the shipped tokenizer into tiktoken's cache if it is not there yet."""
+    cache_dir = os.environ.get("TIKTOKEN_CACHE_DIR") or os.path.join(
+        tempfile.gettempdir(), "data-gym-cache"
+    )
+    dest = os.path.join(cache_dir, hashlib.sha1(_CL100K_URL.encode()).hexdigest())
+    if os.path.isfile(dest):
+        return
+    os.makedirs(cache_dir, exist_ok=True)
+    temporary = dest + ".tmp"
+    shutil.copyfile(_VENDORED_CL100K, temporary)
+    os.replace(temporary, dest)
+
+
+def _encoding(model: str):
+    """The tokenizer for ``model``. cl100k_base comes from the vendored file.
+
+    Any other encoding tiktoken still downloads is bounded by
+    ``ENCODING_TIMEOUT_S``. ``requests.get`` reads the timeout at call time.
+    """
+    _cache_vendored_cl100k()
+    original = requests.get
+
+    def limited(url, **kwargs):
+        kwargs.setdefault("timeout", ENCODING_TIMEOUT_S)
+        return original(url, **kwargs)
+
+    requests.get = limited
+    try:
+        try:
+            return tiktoken.encoding_for_model(model)
+        except KeyError:
+            # Qwen and the other non-OpenAI embedding models.
+            return tiktoken.get_encoding("cl100k_base")
+    finally:
+        requests.get = original
+
+
 def _validate_and_split_texts(
     texts: list[str], model: str
 ) -> tuple[list[str], list[int]]:
@@ -66,11 +121,7 @@ def _validate_and_split_texts(
         - validated_texts: List with oversized texts split
         - original_indices: List mapping each validated text to original index
     """
-    try:
-        encoding = tiktoken.encoding_for_model(model)
-    except KeyError:
-        # Fallback for unknown models
-        encoding = tiktoken.get_encoding("cl100k_base")
+    encoding = _encoding(model)
 
     validated_texts = []
     original_indices = []

@@ -1,6 +1,6 @@
 # Servicio Indexador
 
-[中文](README.md) | [English](README.en.md) | [Español](README.es-ES.md)
+[中文](README.md) | [English](README.en.md) | Español
 
 Pipeline automatizado de incrustación de documentos para el archivo de BedtimeNews. Clona el repositorio de transcripciones, divide e incrusta las transcripciones y publica el resultado en PostgreSQL + pgvector como **instantáneas (snapshots) inmutables y versionadas** que lee el agente. El indexador es el único que escribe en la base de datos.
 
@@ -197,7 +197,7 @@ rag_s<id>   snapshots de solo lectura: document_chunks / documents / transcripts
 - `doc_id`: el URI de la transcripción, **incluido `.md`**, p. ej. `ShuiQianXiaoXi/0501-0600/0588.md`: byte a byte la clave del `URI映射.md` de origen
 - `chunk_index`: índice basado en 0 dentro del documento
 - `heading`: título de la sección, si lo hay; vacío en el preámbulo
-- `heading_anchor`: el ancla de esa sección, la misma cadena que el `id` del `h2` de tema en el lector. La cadena vacía significa que no hay fragmento de URL. Esta columna existe en los formatos 2, 3 y 4, no en el formato 1
+- `heading_anchor`: el ancla de esa sección, la misma cadena que el `id` del `h2` de tema en el lector. La cadena vacía significa que no hay fragmento de URL. Esta columna existe desde el formato 2, no en el formato 1
 - `text`: contenido del fragmento
 - `word_count`: número de palabras
 - `embedding`: `halfvec(N)`, siendo `N` la dimensión del espacio vectorial del snapshot. El **tipo** de columna es fijo a propósito: `halfvec` admite cualquier modelo de hasta 4000 dimensiones con la mitad de almacenamiento y una pérdida de recall despreciable. Un índice HNSW (`halfvec_cosine_ops`, valores por defecto de pgvector `m=16`, `ef_construction=64`) atiende la búsqueda de vecinos del agente
@@ -218,6 +218,7 @@ Los títulos provienen del `URI映射.md` de origen. Una regla general (`{canal}
 - `canonical_title` / `source_title`: título estandarizado y el título `#` propio de la transcripción
 - `channel`, `publication_date`: nombre del canal y la fecha de la línea de cabecera `发布日期 YYYY-MM-DD | ...` (la única forma aceptada: una fecha ISO sin formato, seguida opcionalmente de `|` y los enlaces de origen; la forma en negrita `**发布日期**` no se lee y deja la fecha vacía)
 - `body_html`: la página renderizada que sirve la API `/transcripts` del agente. Un `h2` de tema del cuerpo lleva un `id` igual a su ancla. Un cambio de versión de proyección vuelve a renderizar y no vuelve a generar embeddings
+- `body_markdown`: el Markdown de origen descargable. Un cambio de versión de proyección lo reescribe y no vuelve a generar embeddings
 - `source_hash`, `projection_version`: disparadores de re-renderizado (ediciones del origen o un cambio del renderizador)
 
 **`search_documents` / `search_statistics` / `search_postings`** (formato 5): texto completo visible y normalizado NFC/ASCII, palabras segmentadas por jieba, posiciones completas en `token_data` y `token_count`. El diccionario es el fijado de jieba, las palabras del dominio y las palabras descubiertas en el corpus y revisadas de `src/search_words.txt` (generadas con `scripts/discover_search_words.py`, idénticas byte a byte a la copia del agente). `search_postings` guarda una fila por palabra con `{doc_id: posiciones}` y su frecuencia documental, se reconstruye desde `token_data` en cada publicación (unos 5 s) y el agente lee solo las filas de las palabras consultadas. Las estadísticas guardan documentos con tokens y longitud media; el autochequeo compara una palabra de muestra con su documento y el total de frecuencias con los pares (documento, palabra). Los pasajes cortos no dependen del filtro de embeddings. Los cambios solo del apéndice reutilizan datos; el cuerpo los regenera. `SEARCH_VERSION = 3` forma parte de la huella; los errores o cobertura incompleta abortan publicación reutilizando vectores sin cambios. Consulta el [diseño de búsqueda](../docs/designs/20261029_keyword-search-precision.md).

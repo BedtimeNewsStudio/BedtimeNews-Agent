@@ -1,6 +1,6 @@
 # Indexer 服务
 
-[中文](README.md) | [English](README.en.md) | [Español](README.es-ES.md)
+中文 | [English](README.en.md) | [Español](README.es-ES.md)
 
 睡前消息档案库的自动化文档 embedding 流水线。克隆文稿仓库，对文稿分块并生成 embedding，再以**不可变、带版本的快照**发布到 PostgreSQL + pgvector，供 Agent 读取。Indexer 是数据库唯一的写入方。
 
@@ -196,7 +196,7 @@ rag_s<id>   只读快照：document_chunks / documents / transcripts / index_sta
 - `doc_id`：文稿 URI，**含 `.md`**，例如 `ShuiQianXiaoXi/0501-0600/0588.md`——与上游 `URI映射.md` 的键逐字节一致
 - `chunk_index`：文稿内从 0 开始的序号
 - `heading`：小节标题（如有）；导语为空
-- `heading_anchor`：该节锚点，与阅读器话题 `h2` 的 `id` 相同。空字符串表示没有 URL 片段。此列在 format 2、3、4 上存在，format 1 没有它
+- `heading_anchor`：该节锚点，与阅读器话题 `h2` 的 `id` 相同。空字符串表示没有 URL 片段。此列从 format 2 起存在，format 1 没有它
 - `text`：chunk 内容
 - `word_count`：词数
 - `embedding`：`halfvec(N)`，`N` 为该快照向量空间的维度。列**类型**固定为 `halfvec`：可容纳 4000 维以内的任意模型，存储减半、召回损失可忽略。HNSW 索引（`halfvec_cosine_ops`，pgvector 默认参数 `m=16`、`ef_construction=64`）支撑 Agent 的近邻检索
@@ -217,6 +217,7 @@ rag_s<id>   只读快照：document_chunks / documents / transcripts / index_sta
 - `canonical_title` / `source_title`：标准化标题与文稿自身的 `#` 标题
 - `channel`、`publication_date`：栏目名与 `发布日期 YYYY-MM-DD | ...` 头行上的日期（唯一被识别的写法：不加粗的 ISO 日期，后面可跟 `|` 和来源链接；加粗的 `**发布日期**` 写法不会被读取，日期会为空）
 - `body_html`：Agent 的 `/transcripts` API 返回的渲染页面。正文话题 `h2` 的 `id` 等于该话题的锚点。投影版本变化会重新渲染，不会重新 embedding
+- `body_markdown`：可供下载的原文 Markdown。投影版本变化会重写它，不会重新 embedding
 - `source_hash`、`projection_version`：重新渲染的触发条件（源文件修改或渲染器变化）
 
 **`search_documents` / `search_statistics` / `search_postings`**（format 5）：保存完整正文纯文本、NFC/ASCII 规范化文本、jieba 搜索分词、`token_data` 中的完整出现位置及 `token_count`。分词词典为 jieba 固定词典、领域词，以及 `src/search_words.txt` 中从语料发现并人工审核的词（由 `scripts/discover_search_words.py` 生成，与 Agent 的副本逐字节一致）。`search_postings` 每个词一行，记录 `{doc_id: 位置}` 与文档频率，每次发布从 `token_data` 重建（约 5 秒），Agent 只读取查询词所在的行。统计表保存有有效词的文稿数和平均词数；自检核对抽样词的倒排与文稿一致、文档频率总数与（文稿, 词）对数相同。短段落独立于 embedding 过滤；附录变化复用，正文变化重建。`SEARCH_VERSION = 3` 纳入指纹，搜索错误或覆盖缺失会回滚发布，未变化的向量继续复用。详见[搜索设计](../docs/designs/20261029_keyword-search-precision.md)。
