@@ -94,7 +94,7 @@ dependencies = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.143.0" },
     { name = "jieba", specifier = "==0.42.1" },
-    { name = "langchain-core", specifier = ">=1.9.4" },
+    { name = "langchain-core", specifier = ">=1.9.5" },
     { name = "langchain-openai", specifier = ">=1.4.1" },
     { name = "langgraph", specifier = ">=1.2" },
     { name = "psycopg2-binary", specifier = ">=2.9.11" },
@@ -496,7 +496,7 @@ wheels = [
 
 [[package]]
 name = "langchain-core"
-version = "1.9.4"
+version = "1.9.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "certifi" },
@@ -512,14 +512,14 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "uuid-utils" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5c/1c/97345c3caa7cc4218ec2d9399570222bd0acb63336b91b0c6ed99e883ff1/langchain_core-1.9.4.tar.gz", hash = "sha256:024eab72cff607554e5e4ac87d06459c92124c60a17c0f6626a43258f36c3a29", size = 1039725, upload-time = "2026-12-10T21:01:23.757Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d9/4b/bf36b942e66edc5431fca80d1530a57957fff819d6c3494fce8373d52493/langchain_core-1.9.5.tar.gz", hash = "sha256:85b500f1b685dcd2999b4a34e5764d46f2bcd51c8c1266e1157f61dc8169b7a2", size = 1040486, upload-time = "2026-12-14T21:09:32.574Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e1/c4/bfd725d6082c4b736d804933c0aae5fdd15fdf8bdbc347b228ddc4719180/langchain_core-1.9.4-py3-none-any.whl", hash = "sha256:15d69607b6f25561d4c2ff3655d7a83e236af228fefc45814f4301f930ab720b", size = 597262, upload-time = "2026-12-10T21:01:21.94Z" },
+    { url = "https://files.pythonhosted.org/packages/7b/8f/1041557ebf6acb3a9e11e802216e2a79479a951409165fa11eb0f46a2b36/langchain_core-1.9.5-py3-none-any.whl", hash = "sha256:4547d020187d68b430185647b6ab07ae9005a422e42e4d7198b50b9e4e33be3f", size = 597468, upload-time = "2026-12-14T21:09:31.089Z" },
 ]
 
 [[package]]
 name = "langchain-openai"
-version = "1.8.8"
+version = "1.8.11"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "certifi" },
@@ -527,9 +527,9 @@ dependencies = [
     { name = "openai" },
     { name = "tiktoken" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9a/73/78eeb8f3d6e12e78002c6a61194b4533127eb75e728efa1b51b09a15730c/langchain_openai-1.8.8.tar.gz", hash = "sha256:718047382772547b45e240aa05300aabd4545f579559806f18fd2a8b1618c2e7", size = 2816481, upload-time = "2026-12-07T18:27:24.37Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e9/a4/581fb33674b0e428911823cdb17681d0d439b918dc45a4556ef0752aa187/langchain_openai-1.8.11.tar.gz", hash = "sha256:5d7c6f546685d3c6226d0fee2ed1ee979b9c3562ede93f24d691aa69392e2a9d", size = 2824696, upload-time = "2026-12-17T23:51:47.284Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d1/59/fdd1017e610c25b13169781245ceac0171ab6cbce98b8d03de2ce1fb77a8/langchain_openai-1.8.8-py3-none-any.whl", hash = "sha256:543a892f7a78d70221acfca7f515482ac7ba1200366fb6f7da75814d272bbf68", size = 159567, upload-time = "2026-12-07T18:27:23.037Z" },
+    { url = "https://files.pythonhosted.org/packages/ea/0d/58bcea6390e5996f6281279db84725545bb648f124fe3c9ddc6bfa3b68ef/langchain_openai-1.8.11-py3-none-any.whl", hash = "sha256:0c526ad2803b02a080cbb8fa26512bafa9fe663bfe7130a1154d1cecfd40c1f5", size = 162407, upload-time = "2026-12-17T23:51:45.646Z" },
 ]
 
 [[package]]
@@ -546,7 +546,7 @@ wheels = [
 
 [[package]]
 name = "langgraph"
-version = "1.3.2"
+version = "1.3.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "langchain-core" },
@@ -556,22 +556,22 @@ dependencies = [
     { name = "pydantic" },
     { name = "xxhash" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/3b/6b/d36ba0421b392afb338eae074f27864c0dd7c6fafa9099784724675863e7/langgraph-1.3.2.tar.gz", hash = "sha256:71967acd9efdb1bfad8128195da0632617518513e68bea51f4cc59ce3bf93cc2", size = 820751, upload-time = "2026-12-10T17:47:59.076Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c6/32/86f41895bd3cba1bb3105ad116eb47f71d223910b80131e40365fa38e1e9/langgraph-1.3.4.tar.gz", hash = "sha256:12fe9c087979d74c9a17d18fc94c7fbe3599ca21ef5269d11a926ec2425bdc11", size = 830855, upload-time = "2026-12-16T17:52:51.407Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ee/98/e73c1f5906e71e770f7d8a39c5829372b271bf980545cb9f59b67459e327/langgraph-1.3.2-py3-none-any.whl", hash = "sha256:b138b2a4194982d4f4f22cd8650b4ec2f8d942cf3008979cea009d96fe60f1d0", size = 276434, upload-time = "2026-12-10T17:47:57.66Z" },
+    { url = "https://files.pythonhosted.org/packages/32/9f/d46b2ee5e5d7db9fb33f8fa842c20ceee42aa22d396840e8bafd80f337fa/langgraph-1.3.4-py3-none-any.whl", hash = "sha256:0d891754b3b98927b6de3fa2d841e8a1f47b0ad2d8d54a501c13bc4269bfae4b", size = 279893, upload-time = "2026-12-16T17:52:50.154Z" },
 ]
 
 [[package]]
 name = "langgraph-checkpoint"
-version = "4.3.0"
+version = "4.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "langchain-core" },
     { name = "ormsgpack" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/0f/69/31fdbdc65a85bbd6178afa193c772bb926620f47b4869638bc2bc80afaaa/langgraph_checkpoint-4.3.0.tar.gz", hash = "sha256:c75965d84cc2c1d549163e910a15bcb577758001b141619d05297c463280b018", size = 182652, upload-time = "2026-10-12T22:26:31.478Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/bf/3f/a4491cf60b7ef241a34f345de5f37f9c3b7057e2fdc6a1e2a7b561fb4efd/langgraph_checkpoint-4.4.1.tar.gz", hash = "sha256:87a9431529b9d4ff65f5bbbf95bed9174a44ff392175931a263d584eda1af482", size = 169624, upload-time = "2026-12-16T17:15:12.417Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/1f/0c/84747e340bf4f29291c84cdd5733fc8d0a822f3d33bb24e664a18afa4a7c/langgraph_checkpoint-4.3.0-py3-none-any.whl", hash = "sha256:bedfafe2f997ded60e4fa593e79f56f436a6e45586392dc382aa810d0c751c64", size = 58063, upload-time = "2026-10-12T22:26:30.429Z" },
+    { url = "https://files.pythonhosted.org/packages/38/d1/03e832a675854b18db6b948705448663a5a07cbe3d2434402c2d5c4db597/langgraph_checkpoint-4.4.1-py3-none-any.whl", hash = "sha256:d9c837ba72357cb366d83de03fd3418826b45541e4347dcad3b0f6b4e14b8a23", size = 62370, upload-time = "2026-12-16T17:15:11.363Z" },
 ]
 
 [[package]]
