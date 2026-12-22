@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-This project (licensed under the MIT License) uses the following third-party
+This project (licensed under the MIT + NO CLAUDE License (MITNC-1.0)) uses the following third-party
 components. Their licenses are reproduced/acknowledged here for attribution.
 
 ## markdown-it
