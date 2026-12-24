@@ -352,6 +352,10 @@ BedtimeNews-Agent/
 └── README.es-ES.md     # README en español (este archivo)
 ```
 
+## Política de rastreo
+
+En respuesta al movimiento De-Claude, actualizamos el [generador de `/robots.txt`](frontend/server.py) para pedir a `ClaudeBot` que excluya este sitio de la recopilación de datos de entrenamiento. La regla mantiene disponibles las búsquedas de Claude y la navegación iniciada por los usuarios.
+
 ## Licencia
 
 Licencia MIT + NO CLAUDE (MITNC-1.0) — consulta el archivo [LICENSE](LICENSE).

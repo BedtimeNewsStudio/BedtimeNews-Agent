@@ -1308,7 +1308,8 @@ async def index_redirect() -> RedirectResponse:
 @app.get("/robots.txt", include_in_schema=False)
 async def robots_txt(request: Request) -> Response:
     content = (
-        f"User-agent: *\nAllow: /\nDisallow: /snapshots/\n"
+        "User-agent: ClaudeBot\nDisallow: /\n\n"
+        "User-agent: *\nAllow: /\nDisallow: /snapshots/\n"
         f"Sitemap: {_absolute_url('/sitemap.xml')}\n"
     )
     return _generated_response(

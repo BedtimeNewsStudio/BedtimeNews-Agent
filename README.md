@@ -279,6 +279,10 @@ git tag v0.1.0 && git push origin v0.1.0
 - **PostgreSQL 数据**（RAG 快照、注册表、审计日志）：绑定挂载到 `./storage/postgres/volume`
 - **服务日志**：Indexer 的运行日志在 Docker 命名卷 `bedtimenews_indexer_logs`（数据层）中；Agent 与 Web 只输出到 stdout（`docker compose logs`）。`bedtimenews_agent_logs`（每个应用项目各一个）只在仓库路径不可写时保存 `eval_retriever` 的评估结果
 
+## 爬虫政策
+
+为响应 De-Claude 运动，我们在 [前端生成的 `/robots.txt`](frontend/server.py) 中要求 `ClaudeBot` 不抓取本站内容用于模型训练。此规则不影响 Claude 搜索和用户主动发起的浏览。
+
 ## 许可证
 
 MIT + NO CLAUDE License (MITNC-1.0) — 详见 [LICENSE](LICENSE) 文件。

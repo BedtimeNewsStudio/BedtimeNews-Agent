@@ -330,6 +330,10 @@ Data is persisted across restarts:
 - **PostgreSQL data** (RAG snapshots, registry, audit log): bind-mounted to `./storage/postgres/volume`
 - **Service logs**: the indexer's run log is in the Docker named volume `bedtimenews_indexer_logs` (data layer); agent and web log to stdout only (`docker compose logs`). `bedtimenews_agent_logs` (one per application project) only holds `eval_retriever` results when the repository path is not writable
 
+## Crawler policy
+
+In response to the De-Claude movement, we updated the [frontend’s `/robots.txt` generator](frontend/server.py) to ask `ClaudeBot` to skip this site when collecting training data. This rule leaves Claude search and user-initiated browsing available.
+
 ## License
 
 MIT + NO CLAUDE License (MITNC-1.0) — see [LICENSE](LICENSE) file.
