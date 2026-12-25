@@ -4,7 +4,7 @@
   <a href="https://github.com/BedtimeNewsStudio/BedtimeNews-Agent/actions/workflows/ci.yml"><img alt="CI" src="https://raw.githubusercontent.com/BedtimeNewsStudio/BedtimeNews-Agent/ci-badge/ci.svg"></a>
   <a href="https://github.com/BedtimeNewsStudio/BedtimeNews-Agent/actions/workflows/release.yml"><img alt="Release" src="https://raw.githubusercontent.com/BedtimeNewsStudio/BedtimeNews-Agent/ci-badge/release.svg"></a>
   <a href="https://github.com/orgs/BedtimeNewsStudio/packages?repo_name=BedtimeNews-Agent"><img alt="ghcr.io" src="https://raw.githubusercontent.com/BedtimeNewsStudio/BedtimeNews-Agent/ci-badge/ghcr.svg"></a>
-  <a href="LICENSE"><img alt="License: MITNC" src=".github/badges/license.svg"></a>
+  <a href="LICENSE"><img alt="License: MITNC-1.0" src=".github/badges/license.svg"></a>
 </p>
 
 <p align="center">

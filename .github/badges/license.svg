@@ -1,5 +1,3 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="116" height="22" role="img" aria-label="License · MITNC">
-  <title>License · MITNC</title>
-  <rect x=".5" y=".5" width="115" height="21" rx="6" fill="#dafbe1" stroke="#aceebb"/>
-  <text x="50%" y="15" text-anchor="middle" fill="#116329" font-family="Arial, sans-serif" font-weight="bold" font-size="12">License · MITNC</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="LICENSE · MITNC-1.0" width="170" height="28" viewBox="0 0 170 28">
+<title>LICENSE · MITNC-1.0</title>
+<path fill="#6E7781" transform="translate(170 0) scale(-1 1)" d="M10.2 0C5.6779 0 4.3078 0 2.865 0.8842A6 6 0 0 0 0.8842 2.865C0 4.3078 0 5.6779 0 10.2V17.8C0 22.3221 0 23.6922 0.8842 25.135A6 6 0 0 0 2.865 27.1158C4.3078 28 5.6779 28 10.2 28H95V0Z"/><path fill="#1F2328" d="M10.2 0C5.6779 0 4.3078 0 2.865 0.8842A6 6 0 0 0 0.8842 2.865C0 4.3078 0 5.6779 0 10.2V17.8C0 22.3221 0 23.6922 0.8842 25.135A6 6 0 0 0 2.865 27.1158C4.3078 28 5.6779 28 10.2 28H76V0Z"/><g text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10" letter-spacing="1.1" text-rendering="geometricPrecision"><text x="38" y="17.5" textLength="52.000000" lengthAdjust="spacingAndGlyphs" font-weight="400" fill="#FFFFFF">LICENSE</text><text x="123" y="17.5" textLength="70.000000" lengthAdjust="spacingAndGlyphs" font-weight="700" fill="#FFFFFF">MITNC-1.0</text></g></svg>
