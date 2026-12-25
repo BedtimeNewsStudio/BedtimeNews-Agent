@@ -2,7 +2,7 @@ name: README badges
 on:
   workflow_run:
     workflows: [CI, Release]
-    types: [in_progress, completed]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: main-ci-badge
+  group: readme-badges
   cancel-in-progress: false
 
 jobs:
@@ -22,31 +22,29 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            .github/badges
       - name: Render CI, release and image version badges
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           runs="repos/$GITHUB_REPOSITORY/actions/workflows"
-          ci=$(gh api "$runs/ci.yml/runs?event=push&branch=main&head_sha=$(git rev-parse HEAD)&per_page=1" --jq '.workflow_runs[0].conclusion // "pending"')
-          release=$(gh api "$runs/release.yml/runs?event=push&per_page=1" --jq '.workflow_runs[0].conclusion // "pending"')
+          ci=$(gh api "$runs/ci.yml/runs?event=push&branch=main&per_page=1" --jq '.workflow_runs[0] | if . then (.conclusion // "pending") else "unknown" end')
+          release=$(gh api "$runs/release.yml/runs?event=push&per_page=1" --jq '.workflow_runs[0] | if . then (.conclusion // "pending") else "unknown" end')
           version=$(git ls-remote --tags --refs --sort=-v:refname origin 'v*' |
             awk -F/ '$NF ~ /^v[0-9]+[.][0-9]+([.][0-9]+)?$/ && !found { print $NF; found=1 }')
           python3 .github/scripts/badges.py "$ci" "$release" "$version"
-      - name: Publish only SVGs on the badge branch
+      - name: Update changed badges on main
+        id: publish
         shell: bash
         run: |
-          tree=$(for svg in ci.svg ghcr.svg release.svg; do
-            printf '100644 blob %s\t%s\n' "$(git hash-object -w "$svg")" "$svg"
-          done | git mktree)
-          parent=()
-          if git ls-remote --exit-code origin refs/heads/ci-badge; then
-            git fetch --depth=1 origin refs/heads/ci-badge
-            if [[ "$(git rev-parse 'FETCH_HEAD^{tree}')" == "$tree" ]]; then exit 0; fi
-            parent=(-p FETCH_HEAD)
-          fi
+          mv ci.svg ghcr.svg release.svg .github/badges/
+          cd .github/badges
+          git add -- ci.svg ghcr.svg release.svg
+          if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Refresh README badges")
-          git push origin "$commit:refs/heads/ci-badge"
+          git commit -m "Refresh README badges"
+          git push origin HEAD:main
