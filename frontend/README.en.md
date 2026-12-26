@@ -17,7 +17,7 @@ See the [main README](../README.en.md) for full-stack setup.
   dual decorative accents. Light/dark follow `prefers-color-scheme` by default;
   the masthead SVG sun/moon toggle writes a `localStorage` override (survives
   reload and a new tab; `sessionStorage` is only the fallback).
-- **Color tokens** are semantic (`--bg`, `--surface`, `--line`, `--text`,
+- **Color tokens** are semantic and themeable (`--bg`, `--surface`, `--line`, `--text`,
   `--text-dim`, `--muted`, `--accent`, `--user-bubble`, …), defined for dark in
   `:root` and overridden under `[data-theme="light"]`.
 - **Type:** system CJK sans; monospace only for a few machine labels. No webfont
@@ -26,20 +26,23 @@ See the [main README](../README.en.md) for full-stack setup.
   - **Desktop (>900px):** a permanent 50/50 split. The left half has the
     「AI对话 | 搜索」tabs; the right half is the reading pane, showing「最新文稿」
     (the latest 50, server-rendered) by default, or a channel list or a
-    transcript. Masthead shows channel links, a「最新文稿」link (clock icon)
+    transcript. Masthead shows channel links
+    (睡前消息 / 参考信息 / …), a「最新文稿」link (clock icon)
     and a「下架合集」link (slashed-circle icon) after a vertical divider, and
-    framed GitHub + theme controls. Starters: one question per category in a
-    2×4 grid, plus「浏览全部文稿」channel links.
+    framed GitHub + theme controls (rounded squares). Starters: one question
+    from each of the 8 categories, in two columns by four rows, plus「浏览全部文稿」channel links.
   - **Mobile (≤900px):** full-screen 检索 (AI chat or search) **or**
     archive/reader; bottom tabs「检索 | 文稿」split the bar in half, and
     「检索」returns to whichever of AI chat or search was last in use. A
     transcript opened from an AI answer or the search results floats over
     them: closing it returns to the same conversation or results, at the same
-    scroll position. Starters are eight
-    questions in a 2×4 grid (no category labels, no browse links). Masthead icons are borderless; the
+    scroll position. Starters are 8 questions in
+    two columns by four rows (no category labels, and no「浏览全部文稿」links: use
+    the「文稿」tab). Masthead icons are borderless; the
     GitHub Edit control is desktop-only.
 - **Reading chrome:** fixed-height slots (back / edit / close) so list↔article
-  borders do not jump; in-article heading/footnote rule lines are suppressed.
+  borders do not jump; in-article title/`h2`/footnote rule lines are
+  not rendered.
 - **Signal-acquisition log:** RAG stages (condense → … → generate) render live,
   then lock and collapse when the answer starts.
 
@@ -61,15 +64,15 @@ See the [main README](../README.en.md) for full-stack setup.
   `/opensearch.xml`
 - 「最新文稿」has its own address, `/latest` (same as the home page on desktop;
   full-screen list on mobile)
-- Transcripts whose official Bilibili video was taken down carry a「下架」badge
+- Transcripts whose original Bilibili video was taken down carry a「下架」badge
   after the title in the channel lists and「最新文稿」. The marker is the
   `| 下架` field on the date line in the transcripts repo
   (`发布日期 YYYY-MM-DD | 下架 | …`)
 - 「下架合集」(`/taken-down`) lists the taken-down transcripts of every channel
   together, newest first. The masthead link is desktop-only; the address also works on mobile
 - Channel chips, newest-first archive lists (undated last), article reader
-- Desktop GitHub Edit link into
-  `BedtimeNews-Transcripts/edit/main/contents/…`
+- Desktop GitHub Edit link on transcript pages, into the Transcripts repo
+  (`edit/main/contents/…`)
 - Real-time SSE streaming with visible pipeline steps
 - Markdown answers via vendored markdown-it (`html:false`) and in-app citation
   navigation
@@ -107,7 +110,7 @@ The frontend:
 - **static/markdown-it.min.js** — vendored Markdown renderer (MIT), on demand
 - **static/bedtimenews.webp** — favicon / brand logo
 - **static/BingSiteAuth.xml** — Bing Webmaster Tools site verification
-- **pyproject.toml** — `fastapi`, `uvicorn`, `httpx`
+- **pyproject.toml** — dependencies (`fastapi`, `uvicorn`, `httpx`)
 
 ## Endpoints
 
@@ -115,7 +118,7 @@ The frontend:
 | ------ | -------------------------------- | ------------------------------------------------------------------------------------------ |
 | GET    | `/`                              | Home page: the SPA shell (`static/index.html`) rendered with canonical/SEO metadata        |
 | GET    | `/latest`                        | Latest transcripts (the home page's reading pane, with `ItemList` structured data)         |
-| GET    | `/taken-down`                    | Every channel's transcripts whose Bilibili video was taken down                            |
+| GET    | `/taken-down`                    | Every channel's transcripts whose original Bilibili video was taken down                            |
 | GET    | `/search?q={keyword}`            | Opens the「搜索」tab; with `q`, prefilled and run at once (results `noindex`, no canonical)  |
 | GET    | `/transcripts?channel={channel}` | Server-rendered channel list (`/transcripts` without a channel: `308` to `/`)              |
 | GET    | `/transcripts/{doc_id}`          | Server-rendered transcript page                                                            |
@@ -143,11 +146,12 @@ per result "缺少：…" (missing words) or "语义相关" (found by meaning). 
 result sends an anonymous beacon to `/api/search/click` (query, transcript,
 rank, match, mode and snapshot; no identity or address), which the server
 validates and logs as `search_click {json}`; `scripts/search_clicks.py`
-summarizes it. Direct localhost access on
-port 18001 is provided only by the sample overlay, not by a frontend route.
+summarizes it.
 Every `/api/` response carries `X-Robots-Tag: noindex` so data endpoints stay
 out of search indexes; they are not blocked in robots.txt, so crawlers can
 still render the pages that fetch them.
+Direct localhost access on port 18001 is provided only by the sample overlay,
+not by a frontend route.
 
 ## Development Workflow
 

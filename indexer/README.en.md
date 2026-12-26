@@ -175,7 +175,7 @@ docker compose exec indexer python -m src.snapshots build
 docker compose exec indexer python -m src.snapshots build --full
 ```
 
-There is no "clear data" command: rebuild with `build --full`, and roll bad data back with `retire`.
+There is no longer a "clear data" command: rebuild with `build --full`, and roll bad data back with `retire`.
 
 ## Database Schema
 
@@ -234,7 +234,7 @@ nonempty-token document count and average token count; self-checks compare a
 sampled word's postings with its transcript and the total document frequency
 with the number of (transcript, word) pairs. Short passages are independent of
 embedding chunk filtering. Appendix-only edits reuse search data; body edits
-regenerate it. `SEARCH_VERSION` is 3 and participates in the fingerprint.
+regenerate it. `SEARCH_VERSION = 3` participates in the fingerprint.
 Search errors or incomplete coverage abort publication; unchanged embedding
 vectors are reused. See the
 [search design](../docs/designs/20261029_keyword-search-precision.md).

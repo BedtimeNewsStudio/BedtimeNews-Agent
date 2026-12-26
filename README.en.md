@@ -18,7 +18,7 @@ read the full transcript archive in the same place. Q&A is powered by an
 agentic RAG (Retrieval-Augmented Generation) system — automatic routing,
 semantic search, retrieved-transcript context, and episode citations.
 
-[![Bedtime News Knowledge Base demo video (YouTube)](https://img.youtube.com/vi/9_SlMaqBvcU/maxresdefault.jpg)](https://www.youtube.com/watch?v=9_SlMaqBvcU)
+[![BedtimeNews Knowledge Base demo video (YouTube)](https://img.youtube.com/vi/I7_lp4pdmkw/maxresdefault.jpg)](https://www.youtube.com/watch?v=I7_lp4pdmkw)
 
 > Video in Chinese. Can't play it? Try the site directly at [bedtime.blog](https://bedtime.blog).
 
@@ -38,7 +38,7 @@ reader. Built with LangGraph, any OpenAI-compatible chat/embedding endpoints (th
   (powering the web UI's keyword-search pane)
 - Automatic query routing (archive retrieval vs constrained direct handling)
 - Query optimization and semantic search
-- LLM-based document grading
+- LLM-based document relevance grading
 - Retrieved transcripts supplied as answer context, with markdown citations and
   citation repair
 - Automated document indexing with incremental updates, published as immutable
@@ -66,8 +66,8 @@ reader. Built with LangGraph, any OpenAI-compatible chat/embedding endpoints (th
 Indexing scope: only each transcript's `## 正文` (body) section is indexed; the
 `## 附录` (appendix — fact corrections and verification notes) and the
 `发布日期 YYYY-MM-DD | ...` metadata line are excluded from retrieval. The citation label is
-the standardised title, and the link opens the matching `##` in the body. With
-no topic anchor, the link opens the start of the transcript.
+the standardised title (e.g. 睡前消息123), and the link opens the matching `##` in
+the body. With no topic anchor, the link opens the start of the transcript.
 
 The stack serves plain HTTP on port 8080 — no TLS. Public exposure and TLS
 termination are handled outside this repo.
@@ -77,7 +77,7 @@ termination are handled outside this repo.
 The Agent provides these HTTP endpoints. In the normal deployment its port is
 private; use `docker compose exec agent curl http://localhost:8000/health` or
 call it from the application's private network. The sample overlay additionally
-binds the Agent to `127.0.0.1:18001` (`SAMPLE_AGENT_PORT`).
+binds the Agent to `127.0.0.1:18001` (change the port with `SAMPLE_AGENT_PORT`).
 
 | Method | Agent path              | Purpose                                                                                |
 | ------ | ----------------------- | -------------------------------------------------------------------------------------- |
@@ -112,18 +112,20 @@ response fields, and status codes, and the [completed search backend design](doc
    cd BedtimeNews-Agent
    ```
 
-2. **Configure environment**
+2. **Configure `config.yml`**
 
-   Copy [`config.example.yml`](config.example.yml) to `config.yml` and configure:
+   Copy [`config.example.yml`](config.example.yml) to `config.yml` and fill it in
+   (it is covered by `.gitignore` and never committed):
 
    ```bash
    cp config.example.yml config.yml
    # Edit config.yml — fill in the generation / embedding endpoint groups
-   # (api_key + base_url + model; any OpenAI-compatible vendor)
+   # (api_key + base_url + model; any OpenAI-compatible vendor, e.g. DeepSeek,
+   # SiliconFlow, OpenAI or a self-hosted gateway)
    ```
 
    Also copy `.env.example` to `.env` (deployment wiring: ports, image tag,
-   postgres credentials, `EMBEDDING_DIM` — only these still ride on
+   postgres credentials, `EMBEDDING_DIM`, etc. — only these still ride on
    environment variables):
 
    ```bash
@@ -310,8 +312,8 @@ streams finish. What it requires: an edge proxy that switches upstreams
 atomically, lets in-flight streams complete, and reports in-flight requests
 per upstream (Caddy does all three), and a deployment tool that follows the
 steps in section 3 of the design. In production, the VM's `.env` sets
-`COMPOSE_FILE=compose.data.yml` so that a plain `docker compose ...` only ever
-touches the data layer.
+`COMPOSE_FILE=compose.data.yml` so that a `docker compose ...` without `-f` only
+ever touches the data layer.
 
 Self-hosters who simply restart in place lose nothing, but a stop or recreate
 of `agent` or `web` now waits up to 5 minutes while a chat stream is open (each

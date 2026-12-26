@@ -167,8 +167,8 @@ agent never cuts an answer short; see
 ### GET /search
 
 Word search over complete transcript bodies, including short passages filtered
-out of embedding chunks, reading the `search_postings` table of snapshot format
-5. Segmentation uses the pinned dictionary plus 1,617 reviewed words discovered
+out of embedding chunks, reading the `search_postings` table of snapshot
+format 5. Segmentation uses the pinned dictionary plus 1,617 reviewed words discovered
 in the corpus (中芯国际, 宁德时代, …); names still split into single-character
 fragments are rejoined into a phrase that must appear contiguously (阿尔忒弥斯
 never matches on a lone 斯). Names in `search_aliases.txt` match each other
@@ -450,12 +450,12 @@ agent/src/
 ├── graph.py           # LangGraph workflow
 ├── retriever.py       # Semantic search with per-snapshot caching
 ├── search.py          # Keyword search, snippets, cursors
-├── search_text.py     # Shared pinned Chinese word analysis
-├── search_db.py       # Postings recall, relevance SQL, page bodies
 ├── search_query.py    # Query units: phrases, aliases, core words, questions
 ├── search_semantic.py # Question semantic recall, rank fusion, optional rerank
 ├── search_aliases.txt # Equivalent names
 ├── search_words.txt   # Discovered words (byte-identical to the indexer's)
+├── search_text.py     # Shared pinned Chinese word analysis
+├── search_db.py       # Postings recall, relevance SQL, page bodies
 ├── cache.py           # LRU cache implementation
 ├── snapshots.py       # Snapshot selection, polling, readiness
 ├── vector_db.py       # Read-only, snapshot-qualified database queries
@@ -471,7 +471,8 @@ agent/src/
 ### Network Access
 
 The default deployment keeps the Agent on internal Docker networks. The sample
-overlay additionally binds its API to `127.0.0.1:18001` (`SAMPLE_AGENT_PORT`):
+overlay additionally binds its API to `127.0.0.1:18001` (change the port with
+`SAMPLE_AGENT_PORT`):
 
 ```bash
 # Access from host (via docker exec)
@@ -512,9 +513,11 @@ docker compose logs -f agent
 # Access container
 docker compose exec agent sh
 
-# Readiness and the snapshot being served. Container names follow the compose
-# project (e.g. bedtimenews-app-green-agent-1), so address the service:
+# Container names follow the compose project (e.g.
+# bedtimenews-app-green-agent-1), so address the service:
 docker compose ps agent
+
+# Readiness and the snapshot being served
 docker compose exec agent curl -s http://localhost:8000/health
 
 # Test database connection (helper lives in the indexer service)

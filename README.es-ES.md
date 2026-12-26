@@ -1,4 +1,4 @@
-<h1 align="center">BedtimeNews Knowledge Base</h1>
+<h1 align="center">Base de conocimiento de BedtimeNews</h1>
 
 <p align="center">
   <a href="https://github.com/BedtimeNewsStudio/BedtimeNews-Agent/actions/workflows/ci.yml"><img alt="CI" src="https://raw.githubusercontent.com/BedtimeNewsStudio/BedtimeNews-Agent/main/.github/badges/ci.svg"></a>
@@ -19,7 +19,7 @@ El Q&A funciona con un sistema RAG agéntico (Retrieval-Augmented Generation) �
 enrutamiento automático, búsqueda semántica, contexto de transcripciones
 recuperadas y citas de episodios.
 
-[![Video de demostración de la base de conocimiento de Bedtime News (YouTube)](https://img.youtube.com/vi/9_SlMaqBvcU/maxresdefault.jpg)](https://www.youtube.com/watch?v=9_SlMaqBvcU)
+[![Video de demostración de la base de conocimiento de BedtimeNews (YouTube)](https://img.youtube.com/vi/I7_lp4pdmkw/maxresdefault.jpg)](https://www.youtube.com/watch?v=I7_lp4pdmkw)
 
 > Video en chino. ¿No se reproduce? Prueba el sitio directamente en [bedtime.blog](https://bedtime.blog).
 
@@ -32,9 +32,9 @@ mientras que este repositorio (BedtimeNews-Agent) las indexa y opera un sitio
 web que sirve tanto Q&A impulsado por LLM como lectura de transcripciones dentro
 de la aplicación — las transcripciones indexadas se ofrecen como contenido del
 propio sitio, y las citas de las respuestas saltan directamente al lector
-integrado. Construido con LangGraph, endpoints de chat/embedding compatibles con OpenAI
-(DeepSeek para chat y los embeddings Qwen3 de SiliconFlow por defecto), y
-PostgreSQL + pgvector.
+integrado. Construido con LangGraph, cualquier endpoint de chat/embedding
+compatible con OpenAI (la plantilla por defecto usa DeepSeek para chat y los
+embeddings Qwen3 de SiliconFlow) y PostgreSQL + pgvector.
 
 **Características Principales:**
 
@@ -42,7 +42,7 @@ PostgreSQL + pgvector.
   (alimentando el panel de búsqueda de la interfaz web)
 - Enrutamiento automático de consultas (recuperación de archivo vs manejo directo restringido)
 - Optimización de consultas y búsqueda semántica
-- Calificación basada en LLM de documentos
+- Calificación de la relevancia de los documentos basada en LLM
 - Transcripciones recuperadas proporcionadas como contexto de respuesta, con citas en formato markdown y reparación de citas
 - Indexación automatizada de documentos con actualizaciones incrementales,
   publicada como snapshots inmutables: atómica, reversible y adoptada por el
@@ -73,7 +73,7 @@ PostgreSQL + pgvector.
 Alcance de la indexación: solo se indexa la sección `## 正文` (cuerpo) de cada
 transcripción; `## 附录` (apéndice: correcciones y notas de verificación) y la
 línea de metadatos `发布日期 YYYY-MM-DD | ...` quedan fuera de la recuperación. La etiqueta
-de la cita es el título normalizado, y el enlace abre el `##` correspondiente
+de la cita es el título normalizado (p. ej. 睡前消息123), y el enlace abre el `##` correspondiente
 del cuerpo. Sin ancla de tema, el enlace abre el inicio de la transcripción.
 
 La pila sirve HTTP puro en el puerto 8080 — sin TLS. La exposición pública y la
@@ -84,7 +84,7 @@ terminación TLS se gestionan fuera de este repositorio.
 El agente ofrece estos endpoints HTTP. En el despliegue normal su puerto es
 privado: usa `docker compose exec agent curl http://localhost:8000/health` o la
 red privada de la aplicación. El overlay de muestras lo vincula además a
-`127.0.0.1:18001` (`SAMPLE_AGENT_PORT`).
+`127.0.0.1:18001` (el puerto se cambia con `SAMPLE_AGENT_PORT`).
 
 | Método | Ruta del agente         | Propósito                                                                        |
 | ------ | ----------------------- | -------------------------------------------------------------------------------- |
@@ -94,7 +94,7 @@ red privada de la aplicación. El overlay de muestras lo vincula además a
 | `GET`  | `/transcripts/{doc_id}` | Una proyección de lectura por URI                                                |
 | `GET`  | `/health`               | Disponibilidad y snapshot seleccionado                                           |
 
-**Búsqueda por palabras clave:** el panel «Búsqueda tradicional» de la web envía
+**Búsqueda por palabras clave:** el panel「搜索」de la web envía
 las consultas a `/api/search`, y web las traslada al `/search` del agente (ese
 endpoint permanece en la red interna). Las rutas del panel están en la
 [referencia del frontend](frontend/README.es-ES.md#endpoints). Consulta
@@ -119,18 +119,20 @@ y el [diseño backend completado](docs/designs/20261018_keyword-search-backend.m
    cd BedtimeNews-Agent
    ```
 
-2. **Configurar el entorno**
+2. **Configurar `config.yml`**
 
-   Copia [`config.example.yml`](config.example.yml) a `config.yml` y configura:
+   Copia [`config.example.yml`](config.example.yml) a `config.yml` y rellénalo
+   (está cubierto por `.gitignore` y no se sube al repositorio):
 
    ```bash
    cp config.example.yml config.yml
    # Edita config.yml — rellena los grupos generation / embedding
-   # (api_key + base_url + model; cualquier proveedor compatible con OpenAI)
+   # (api_key + base_url + model; cualquier proveedor compatible con OpenAI, p. ej.
+   # DeepSeek, SiliconFlow, OpenAI o una pasarela propia)
    ```
 
    También copia `.env.example` a `.env` (cableado de despliegue: puertos,
-   tag de imagen, credenciales de postgres, `EMBEDDING_DIM` — solo esto sigue
+   tag de imagen, credenciales de postgres, `EMBEDDING_DIM`, etc. — solo esto sigue
    yendo por variables de entorno):
 
    ```bash
@@ -213,7 +215,7 @@ PGTEST_HOST=localhost PGTEST_PORT=5432 PGTEST_USER=postgres PGTEST_PASSWORD=post
 
 ## Versiones
 
-Las versiones etiquetadas publican imágenes multi-arquitectura preconstruidas (amd64 + arm64) en GHCR mediante [release.yml](.github/workflows/release.yml):
+Las versiones etiquetadas publican imágenes multi-arquitectura preconstruidas (amd64 + arm64) en GHCR mediante [`release.yml`](.github/workflows/release.yml):
 
 - `ghcr.io/bedtimenewsstudio/bedtimenews-agent-agent`
 - `ghcr.io/bedtimenewsstudio/bedtimenews-agent-indexer`
@@ -292,65 +294,6 @@ Los datos se persisten entre reinicios:
 
 - **Datos de PostgreSQL** (snapshots RAG, registro, registro de auditoría): montados en enlace a `./storage/postgres/volume`
 - **Logs de servicios**: el log de ejecuciones del indexador está en el volumen nombrado de Docker `bedtimenews_indexer_logs` (capa de datos); el agente y web solo escriben en stdout (`docker compose logs`). `bedtimenews_agent_logs` (uno por proyecto de aplicación) solo guarda los resultados de `eval_retriever` cuando la ruta del repositorio no es escribible
-
-## Estructura del Proyecto
-
-```plaintext
-BedtimeNews-Agent/
-├── .github/workflows/  # CI (ruff, configuración de compose, pytest), publicación, auto-merge de Dependabot
-├── agent/              # Servicio RAG agente LangGraph
-│   ├── src/
-│   ├── tests/
-│   ├── eval_results/   # Historial de evaluación de la recuperación (eval_retriever)
-│   ├── pyproject.toml
-│   ├── Dockerfile
-│   ├── README.md
-│   ├── README.en.md
-│   └── README.es-ES.md
-├── frontend/           # Interfaz web personalizada (estático + FastAPI)
-│   ├── server.py       # FastAPI: UI estática, páginas renderizadas en el servidor, proxy de /chat SSE y de las APIs de transcripciones, robots/sitemap/enlaces cortos, /healthz y /readyz
-│   ├── starters.py     # Datos de preguntas de muestra
-│   ├── static/         # index.html, styles.css, app.js, markdown-it, logo, verificación del sitio de Bing
-│   ├── tests/
-│   ├── pyproject.toml
-│   ├── Dockerfile
-│   ├── README.md
-│   ├── README.en.md
-│   └── README.es-ES.md
-├── indexer/            # Pipeline de incrustación de documentos
-│   ├── src/
-│   ├── tests/
-│   ├── data/           # INDEXER_DATA_DIR por defecto: clon de las transcripciones y bloqueo de ejecución
-│   ├── index_config.yml         # Qué archivos de transcripción se indexan
-│   ├── index_config.sample.yml  # Subconjunto local fijo de muestra
-│   ├── pyproject.toml
-│   ├── Dockerfile
-│   ├── README.md
-│   ├── README.en.md
-│   └── README.es-ES.md
-├── scripts/            # Verificación API de búsqueda sobre muestras localhost
-├── docs/
-│   ├── designs/        # Documentos de diseño
-│   └── diagrams/       # Diagramas SVG de arquitectura y flujo de trabajo
-├── storage/
-│   └── postgres/       # init.sh (habilita pgvector); migrations/ es solo histórico
-├── docker-compose.yml  # Paraguas: incluye ambas capas (autoalojamiento, desarrollo)
-├── compose.data.yml    # Capa de datos: postgres + indexador (actualización en el sitio)
-├── compose.app.yml     # Capa de aplicación: agent + web (un proyecto por instancia)
-├── docker-compose.sample.yml  # Overlay de muestra solo local
-├── config.yml          # Config de aplicación y claves (no en git, copiada del ejemplo)
-├── config.example.yml  # Plantilla de config de aplicación
-├── .env                # Cableado de despliegue (no en git, copiado de .env.example)
-├── .env.example        # Plantilla de cableado
-├── pyproject.toml      # Raíz del workspace uv (herramientas de desarrollo, config de ruff)
-├── uv.lock
-├── conftest.py         # Ejecuta pytest una vez por componente desde la raíz
-├── LICENSE
-├── THIRD_PARTY_NOTICES.md  # Licencias de componentes de terceros
-├── README.md           # README predeterminado (中文)
-├── README.en.md        # README en inglés
-└── README.es-ES.md     # README en español (este archivo)
-```
 
 ## Política de rastreo
 

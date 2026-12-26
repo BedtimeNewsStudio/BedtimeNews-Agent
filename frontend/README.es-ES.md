@@ -20,7 +20,7 @@ completa de la pila.
   Claro/oscuro siguen `prefers-color-scheme` por defecto; el interruptor SVG
   sol/luna del encabezado escribe una anulación en `localStorage`
   (sobrevive al recargar y en una pestaña nueva; `sessionStorage` es solo el respaldo).
-- **Tokens de color** semánticos (`--bg`, `--surface`, `--line`, `--text`,
+- **Tokens de color** semánticos y adaptables al tema (`--bg`, `--surface`, `--line`, `--text`,
   `--text-dim`, `--muted`, `--accent`, `--user-bubble`, …), definidos para
   oscuro en `:root` y sobrescritos bajo `[data-theme="light"]`.
 - **Tipografía:** pila sans CJK del sistema; monoespaciada solo para pocas
@@ -35,21 +35,21 @@ completa de la pila.
     enlace「最新文稿」(icono de reloj) y otro「下架合集」(icono de círculo
     tachado) tras un separador vertical, y controles
     de GitHub y tema enmarcados (esquinas redondeadas). Inicios: una pregunta
-    por categoría en una cuadrícula de 2×4, más los enlaces「浏览全部文稿」.
+    de cada una de las 8 categorías, en dos columnas y cuatro filas, más los enlaces「浏览全部文稿」.
   - **Móvil (≤900px):** 检索 (chat con IA o búsqueda) **o** archivo/lector a
     pantalla completa, de forma mutuamente excluyente; las pestañas inferiores
     「检索 | 文稿」dividen la barra por la mitad, y「检索」vuelve al chat o a la
     búsqueda que se usaba. Una transcripción abierta desde una respuesta de la
     IA o desde los resultados de búsqueda flota sobre ellos: al cerrarla se
     vuelve a la misma conversación o resultados, con el mismo desplazamiento.
-    Los inicios son ocho
-    preguntas en una cuadrícula de 2×4 (sin etiquetas de categoría ni enlaces
-    de exploración — se usa la pestaña de archivo). Los iconos del encabezado no tienen borde; el control de
+    Los inicios son 8
+    preguntas en dos columnas y cuatro filas (sin etiquetas de categoría ni
+    enlaces「浏览全部文稿」: se usa la pestaña「文稿」). Los iconos del encabezado no tienen borde; el control de
     edición de GitHub es solo de escritorio.
 - **Cromado de lectura:** ranuras de altura fija (atrás / editar / cerrar)
   para que las líneas divisorias de lista↔artículo no salten al cambiar de
-  vista; las líneas de regla de encabezados/`h2`/notas al pie dentro del
-  artículo se suprimen.
+  vista; las líneas divisorias de título/`h2`/notas al pie dentro del
+  artículo no se renderizan.
 - **Registro de adquisición de señales:** las etapas RAG (condense → … →
   generate) se muestran en vivo y se bloquean y colapsan cuando comienza la
   respuesta.
@@ -73,7 +73,7 @@ completa de la pila.
   añadir el sitio como buscador mediante `/opensearch.xml`
 - 「最新文稿」tiene dirección propia, `/latest` (igual que el inicio en
   escritorio; lista a pantalla completa en móvil)
-- Las transcripciones cuyo vídeo oficial de Bilibili fue retirado llevan la
+- Las transcripciones cuyo vídeo original de Bilibili fue retirado llevan la
   insignia「下架」tras el título en las listas de programa y en「最新文稿」. La
   marca es el campo `| 下架` de la línea de fecha en el repositorio de
   transcripciones (`发布日期 YYYY-MM-DD | 下架 | …`)
@@ -83,8 +83,8 @@ completa de la pila.
   en móvil
 - Chips de canal, listas de archivo ordenadas de más nueva a más vieja (sin
   fecha al final), lector de artículos
-- Enlace de edición de GitHub en escritorio hacia
-  `BedtimeNews-Transcripts/edit/main/contents/…`
+- Enlace de edición de GitHub en las páginas de transcripción (escritorio), hacia
+  el repositorio Transcripts (`edit/main/contents/…`)
 - Streaming SSE en tiempo real con pasos del pipeline visibles
 - Respuestas en Markdown vía markdown-it incluido localmente (`html:false`)
   y navegación de citas dentro de la aplicación
@@ -135,7 +135,7 @@ El frontend:
 | ------ | -------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | GET    | `/`                              | Inicio: el armazón de la SPA (`static/index.html`) con metadatos canónicos/SEO                            |
 | GET    | `/latest`                        | Últimas transcripciones (el panel de lectura del inicio, con datos estructurados `ItemList`)              |
-| GET    | `/taken-down`                    | Transcripciones de todos los programas cuyo vídeo de Bilibili fue retirado                                |
+| GET    | `/taken-down`                    | Transcripciones de todos los programas cuyo vídeo original de Bilibili fue retirado                                |
 | GET    | `/search?q={keyword}`            | Abre la pestaña「搜索」; con `q`, la rellena y busca al instante (resultados `noindex`, sin canónica)      |
 | GET    | `/transcripts?channel={channel}` | Lista de un programa renderizada en el servidor (`/transcripts` sin programa: `308` a `/`)                |
 | GET    | `/transcripts/{doc_id}`          | Página de transcripción renderizada en el servidor                                                        |
@@ -163,11 +163,12 @@ decir» y, en cada resultado, «缺少：…» (palabras ausentes) o «语义相
 por significado). Al abrir un resultado se envía una baliza anónima a
 `/api/search/click` (consulta, transcripción, posición, tipo de coincidencia,
 modo y snapshot; sin identidad ni dirección), que el servidor valida y registra
-como `search_click {json}`; `scripts/search_clicks.py` la resume. El acceso localhost en
-18001 pertenece al overlay de muestras, no a una ruta del frontend.
+como `search_click {json}`; `scripts/search_clicks.py` la resume.
 Todas las respuestas de `/api/` llevan `X-Robots-Tag: noindex` para que los
 endpoints de datos no se indexen; no se bloquean en robots.txt, así los
 rastreadores pueden seguir renderizando las páginas que los usan.
+El acceso localhost en el puerto 18001 pertenece al overlay de muestras, no a
+una ruta del frontend.
 
 ## Flujo de Desarrollo
 

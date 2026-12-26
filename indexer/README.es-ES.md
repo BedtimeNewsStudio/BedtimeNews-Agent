@@ -193,7 +193,7 @@ rag_s<id>   snapshots de solo lectura: document_chunks / documents / transcripts
 
 **`document_chunks`**: fragmentos con embeddings
 
-- `chunk_id`: identificador único, `{slug}_chunk_{índice:03d}`, donde el slug es el URI sin `.md` y con `/` sustituido por `_` (p. ej. `ShuiQianXiaoXi_0501-0600_0588_chunk_000`)
+- `chunk_id`: identificador único, `{slug}_chunk_{index:03d}`, donde el slug es el URI sin `.md` y con `/` sustituido por `_` (p. ej. `ShuiQianXiaoXi_0501-0600_0588_chunk_000`)
 - `doc_id`: el URI de la transcripción, **incluido `.md`**, p. ej. `ShuiQianXiaoXi/0501-0600/0588.md`: byte a byte la clave del `URI映射.md` de origen
 - `chunk_index`: índice basado en 0 dentro del documento
 - `heading`: título de la sección, si lo hay; vacío en el preámbulo

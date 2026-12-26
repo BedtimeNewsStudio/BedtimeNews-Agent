@@ -40,7 +40,7 @@ El indexador publica la base de conocimiento como snapshots inmutables
 - **selecciona** el snapshot publicado cuyo `format_version` admite
   (`SUPPORTED_FORMATS` es `{1, 2, 3, 4, 5}`) y cuyo espacio vectorial
   (`<embedding.model>@<EMBEDDING_DIM>`, o `embedding.space_id`) coincide con el
-  suyo: primero el formato más alto y después el más reciente. Los formatos 2–5
+  suyo: primero el formato más alto y después el publicado más recientemente. Los formatos 2–5
   tienen anclas de sección; el formato 5 añade búsqueda por palabras segmentadas (`search_postings`). Un proceso que solo admite `{1}` sigue leyendo el
   formato 1. Si el snapshot elegido sigue siendo formato 1, no tiene
   `heading_anchor` y sus citas no llevan hash. `RAG_SNAPSHOT` fija un ID de
@@ -191,7 +191,7 @@ corpus, `suggestion` propone una corrección (阿尔特弥斯 → 阿尔忒弥�
 Las preguntas (为什么, 哪些, …吗, o palabras como 问题 y 影响) añaden una búsqueda
 semántica (una llamada de embedding; `search_semantic` la desactiva) fusionada por
 rango recíproco; `match` de cada resultado indica keyword, semantic o both. El
-reordenador opcional (`rerank.model`) está desactivado: en las preguntas
+reordenador opcional (`rerank.model`) está desactivado por defecto: en las preguntas
 etiquetadas bajó el MRR de 0,910 a 0,717.
 
 Parámetros: `q`, `limit` (1–50), `cursor`, `sort` (`relevance` / `date`),
@@ -272,7 +272,7 @@ eludir `RAG_SNAPSHOT`. Un cursor nulo indica que no hay otra página.
 | `503`       | Índice no listo (incluidos formatos 1–4), o base de datos/servicio no disponible                              |
 
 El [diseño backend completado](../docs/designs/20261018_keyword-search-backend.md)
-explica GIN por palabras, segmentación, puntuación y ciclo de snapshots. Desde la raíz,
+explica el índice GIN por palabras, la verificación exacta, la puntuación y el ciclo de vida de los snapshots. Desde la raíz,
 el primer comando verifica muestras localhost sin escrituras; `--lifecycle`
 publica además un snapshot de muestra y comprueba retirada, rollback y restauración:
 
@@ -348,8 +348,8 @@ errores internos).
 
 Estos son arneses de evaluación manuales (acceden a una base de datos/LLM
 real), no pruebas unitarias automatizadas. Para las pruebas unitarias consulta
-el directorio `tests/` de este componente (ejecuta con `cd agent && uv run
-pytest`).
+el directorio `tests/` de este componente (ejecuta con
+`cd agent && uv run pytest`).
 
 ### Evaluar el Agente (Flujo RAG Agente Completo)
 
@@ -471,12 +471,12 @@ agent/src/
 ├── graph.py           # Flujo de trabajo LangGraph
 ├── retriever.py       # Búsqueda semántica con caché por snapshot
 ├── search.py          # Búsqueda, fragmentos y cursores
-├── search_text.py     # Análisis chino compartido y fijado
-├── search_db.py       # Índice invertido, SQL de relevancia, cuerpos de página
 ├── search_query.py    # Unidades de consulta: frases, alias, palabras clave, preguntas
 ├── search_semantic.py # Búsqueda semántica de preguntas, fusión, reordenación
 ├── search_aliases.txt # Nombres equivalentes
 ├── search_words.txt   # Palabras descubiertas (idénticas a las del indexador)
+├── search_text.py     # Análisis chino compartido y fijado
+├── search_db.py       # Índice invertido, SQL de relevancia, cuerpos de página
 ├── cache.py           # Implementación de caché LRU
 ├── snapshots.py       # Selección de snapshot, sondeo, disponibilidad
 ├── vector_db.py       # Consultas de solo lectura cualificadas por snapshot
@@ -492,7 +492,8 @@ agent/src/
 ### Acceso de Red
 
 El despliegue normal mantiene el agente en las redes internas de Docker. El
-overlay de muestras vincula además la API a `127.0.0.1:18001` (`SAMPLE_AGENT_PORT`):
+overlay de muestras vincula además la API a `127.0.0.1:18001` (el puerto se cambia con
+`SAMPLE_AGENT_PORT`):
 
 ```bash
 # Acceso desde el host (vía docker exec)
@@ -508,7 +509,7 @@ curl http://agent:8000/chat \
 
 En el despliegue normal, el frontend web es el único servicio publicado al host — HTTP puro en el
 puerto 8080, sin TLS (la exposición pública y la terminación TLS se gestionan
-fuera de este repositorio). Proxies `/chat` al agente a través de la red
+fuera de este repositorio). Hace proxy de `/chat` al agente a través de la red
 interna de Docker; solo el overlay localhost publica el puerto del agente.
 
 El agente está en dos redes: la red privada de su instancia de aplicación,
