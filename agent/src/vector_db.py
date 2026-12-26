@@ -304,23 +304,40 @@ def fetch_chunk_texts(schema: str, chunk_ids: list[str]) -> dict[str, str]:
         return {row["chunk_id"]: row["text"] for row in cursor.fetchall()}
 
 
+# The transcripts repo marks an episode whose official Bilibili video is gone
+# with a `下架` field right after the date: `发布日期 2026-12-13 | 下架 | [YouTube](...)`.
+# Only the head of the page is read, so the bodies are not decompressed in full.
+_TAKEN_DOWN_SQL = sql.SQL(
+    r"left(body_markdown, 1000) ~ "
+    r"'(^|\n)发布日期 \d{4}-\d{2}-\d{2} \| 下架( \||\r|\n|$)' AS taken_down"
+)
+
+
+def _taken_down_column(schema: str) -> sql.SQL:
+    """The marker as a boolean column; false on snapshots without the Markdown."""
+    if _transcripts_have_markdown(schema):
+        return _TAKEN_DOWN_SQL
+    return sql.SQL("false AS taken_down")
+
+
 @retry_on_transient_error()
 def list_transcripts(schema: str) -> list[dict[str, Any]]:
     """Return deterministic reader-navigation metadata for every transcript."""
+    taken_down = _taken_down_column(schema)
     with _Connection() as conn:
         cursor = conn.cursor()
         cursor.execute(
             sql.SQL(
                 """
                 SELECT doc_id, canonical_title, source_title, channel,
-                       publication_date, source_hash, updated_at
+                       publication_date, source_hash, updated_at, {taken_down}
                 FROM {transcripts}
                 -- Newest first within each channel; undated episodes sink to the end.
                 ORDER BY channel,
                          publication_date DESC NULLS LAST,
                          doc_id DESC;
                 """
-            ).format(transcripts=_table(schema, "transcripts"))
+            ).format(transcripts=_table(schema, "transcripts"), taken_down=taken_down)
         )
         return [dict(row) for row in cursor.fetchall()]
 
@@ -334,18 +351,19 @@ def latest_desk(schema: str, size: int, with_anchors: bool) -> list[dict[str, An
     never read here. ``with_anchors`` is False for format 1 snapshots, whose
     chunks carry no ``heading_anchor``; those items get empty heading lists.
     """
+    taken_down = _taken_down_column(schema)
     with _Connection() as conn:
         cursor = conn.cursor()
         cursor.execute(
             sql.SQL(
                 """
                 SELECT doc_id, canonical_title, source_title, channel,
-                       publication_date
+                       publication_date, {taken_down}
                 FROM {transcripts}
                 ORDER BY publication_date DESC NULLS LAST, doc_id DESC
                 LIMIT %s;
                 """
-            ).format(transcripts=_table(schema, "transcripts")),
+            ).format(transcripts=_table(schema, "transcripts"), taken_down=taken_down),
             (size,),
         )
         items = [dict(row) for row in cursor.fetchall()]

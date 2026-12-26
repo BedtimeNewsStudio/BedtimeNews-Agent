@@ -267,6 +267,15 @@ def _transcript_path(doc_id: str) -> str:
     return f"/transcripts/{encoded}"
 
 
+# Shown after the title of an episode whose official Bilibili video is gone.
+# app.js builds the same element for the client-rendered archive list.
+_TAKEN_DOWN_BADGE = '<span class="taken-down-badge" title="B站原视频已下架">下架</span>'
+
+
+def _taken_down_badge(item: dict[str, Any]) -> str:
+    return _TAKEN_DOWN_BADGE if item.get("taken_down") is True else ""
+
+
 # ---------------------------------------------------------------- latest desk
 # The home page renders the agent's in-memory latest-desk payload (fixed size,
 # rebuilt per snapshot) straight into the HTML: no public endpoint, and the
@@ -302,7 +311,8 @@ def _render_latest_desk(items: list[dict[str, Any]]) -> str:
         rows.append(
             f'<li class="latest-item">'
             f'<a class="latest-item-link" href="{path}" data-route="">'
-            f'<span class="latest-item-title">{escape(str(title))}</span>{meta_html}</a>'
+            f'<span class="latest-item-title">{escape(str(title))}'
+            f"{_taken_down_badge(item)}</span>{meta_html}</a>"
             f'<ul class="latest-item-headings">{"".join(heading_links)}</ul>'
             f"</li>"
         )
@@ -616,13 +626,15 @@ def _archive_sort_key(item: dict) -> tuple[bool, str, str]:
 
 
 def _render_archive_groups(items: list[dict], channel: str) -> str:
-    scoped = sorted(
-        (item for item in items if item.get("channel") == channel),
-        key=_archive_sort_key,
-        reverse=True,
+    return _render_archive_list(
+        [item for item in items if item.get("channel") == channel]
     )
+
+
+def _render_archive_list(items: list[dict]) -> str:
+    """Archive rows, newest publication date first."""
     rows = []
-    for item in scoped:
+    for item in sorted(items, key=_archive_sort_key, reverse=True):
         try:
             doc_id = _validate_transcript_uri(str(item.get("doc_id") or ""))
         except ValueError as exc:
@@ -636,7 +648,7 @@ def _render_archive_groups(items: list[dict], channel: str) -> str:
         label = escape(_display_title(item))
         rows.append(
             f'<li><a href="{href}"><span class="archive-item-title">'
-            f"{label}</span>{time_html}</a></li>"
+            f"{label}{_taken_down_badge(item)}</span>{time_html}</a></li>"
         )
     return f'<section class="archive-group"><ol class="archive-list">{"".join(rows)}</ol></section>'
 
@@ -725,6 +737,7 @@ class _ArchiveShell:
     title: str = ""
     groups: str = ""
     visible: bool = False
+    searchable: bool = True
 
 
 @dataclass(frozen=True)
@@ -780,9 +793,13 @@ def _render_shell(
         "__SEARCH_QUERY__": escape(search_query or "", quote=True),
         "__SSR_DOC_ID__": escape(ssr_doc_id, quote=True),
         "__CHANNEL_NAV__": _render_channel_nav(active_channel),
+        "__TAKEN_DOWN_CURRENT__": (
+            'aria-current="page"' if canonical_path == "/taken-down" else ""
+        ),
         "__READING_INERT__": "" if body_view == "browse" else "inert",
         "__ARCHIVE_HIDDEN__": "" if archive.visible else "hidden",
         "__ARCHIVE_TITLE__": escape(archive.title),
+        "__ARCHIVE_SEARCH_HIDDEN__": "" if archive.searchable else "hidden",
         "__ARCHIVE_GROUPS__": archive.groups,
         "__ARCHIVE_STATE_HIDDEN__": "hidden" if archive.groups else "",
         "__ARCHIVE_STATE__": "" if archive.groups else "此栏目暂无文稿。",
@@ -836,6 +853,7 @@ def _render_sitemap(items: list[dict]) -> str:
     urls: list[tuple[str, str | None]] = [
         (_absolute_url("/"), latest),
         (_absolute_url("/latest"), latest),
+        (_absolute_url("/taken-down"), latest),
     ]
     for channel in valid_channels:
         channel_lastmods = [
@@ -1296,6 +1314,39 @@ async def latest_page(request: Request) -> Response:
         body_view="browse",
         body_panel="latest",
         extra_json_ld=[breadcrumb, item_list] if item_list else [breadcrumb],
+    )
+    return _generated_response(request, html, media_type="text/html")
+
+
+@app.get("/taken-down", include_in_schema=False)
+async def taken_down_page(request: Request) -> Response:
+    # Every channel's episodes whose official Bilibili video is gone, in the
+    # same list the channel pages use.
+    canonical_path = "/taken-down"
+    try:
+        items = _index_items(await _fetch_upstream_json(TRANSCRIPTS_ENDPOINT))
+        scoped = [item for item in items if item.get("taken_down") is True]
+        groups = _render_archive_list(scoped) if scoped else ""
+    except _UpstreamError:
+        html = await _render_error(
+            503, "文稿目录暂时不可用，请稍后重试。", canonical_path
+        )
+        return _generated_response(
+            request, html, media_type="text/html", status_code=503
+        )
+    html = _render_shell(
+        title=f"下架合集 · {SITE_NAME}",
+        description=f"全部栏目中B站原视频已下架的 {len(scoped)} 期节目文稿，按发布日期倒序排列。",
+        canonical_path=canonical_path,
+        latest_desk=await _latest_desk_html(),
+        body_view="browse",
+        body_panel="archive",
+        archive=_ArchiveShell(
+            title="下架合集", groups=groups, visible=True, searchable=False
+        ),
+        extra_json_ld=[
+            _breadcrumb_json_ld(("首页", "/"), ("下架合集", canonical_path))
+        ],
     )
     return _generated_response(request, html, media_type="text/html")
 

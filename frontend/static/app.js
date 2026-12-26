@@ -507,6 +507,9 @@ let currentArticle = null;
 let panelLevel = null;
 // Channel scope of the list, and of the article on screen while reading.
 let currentChannel = null;
+// The archive list is showing 下架合集 (every channel's taken-down episodes)
+// instead of one channel.
+let takenDownList = false;
 let routeGeneration = 0;
 
 // Doc-to-doc hop trail: pushed when an article's own body links to another
@@ -592,6 +595,12 @@ function updateChannelBar() {
   for (const chip of els.channelBar.children) {
     chip.setAttribute("aria-current", String(chip.dataset.channel === active));
   }
+  const takenDownLink = document.getElementById("masthead-taken-down");
+  if (panelLevel === "archive" && takenDownList) {
+    takenDownLink.setAttribute("aria-current", "page");
+  } else {
+    takenDownLink.removeAttribute("aria-current");
+  }
 }
 
 /* ------------------------------------------------------------------ archive */
@@ -607,7 +616,10 @@ function itemSearchText(item) {
 function renderArchiveHead() {
   // Large in-page channel title (e.g. 睡前消息); the reading bar carries no title.
   els.archiveTitle.hidden = false;
-  els.archiveTitle.textContent = channelLabel(currentChannel);
+  els.archiveTitle.textContent = takenDownList
+    ? "下架合集"
+    : channelLabel(currentChannel);
+  els.archiveSearch.hidden = takenDownList;
 }
 
 function archiveSortKey(item) {
@@ -618,10 +630,13 @@ function archiveSortKey(item) {
 }
 
 function renderArchive(items = transcriptItems || []) {
-  const scoped = currentChannel
-    ? items.filter((item) => item.channel === currentChannel)
-    : [];
-  const query = els.archiveSearch.value.trim().toLocaleLowerCase("zh-CN");
+  const scoped = items.filter((item) =>
+    takenDownList ? item.taken_down === true : item.channel === currentChannel,
+  );
+  // 下架合集 has no search field; ignore text left over from a channel list.
+  const query = takenDownList
+    ? ""
+    : els.archiveSearch.value.trim().toLocaleLowerCase("zh-CN");
   const filtered = query
     ? scoped.filter((item) => itemSearchText(item).includes(query))
     : scoped.slice();
@@ -651,6 +666,14 @@ function renderArchive(items = transcriptItems || []) {
     // Keep the full episode title (often includes 睡前消息N). Do not add a
     // second line that repeats the canonical name.
     label.textContent = item.source_title || item.canonical_title || item.doc_id;
+    if (item.taken_down === true) {
+      // Mirrors _TAKEN_DOWN_BADGE in server.py.
+      const badge = document.createElement("span");
+      badge.className = "taken-down-badge";
+      badge.title = "B站原视频已下架";
+      badge.textContent = "下架";
+      label.append(badge);
+    }
     link.append(label);
     if (item.publication_date) {
       const date = document.createElement("time");
@@ -668,7 +691,9 @@ function renderArchive(items = transcriptItems || []) {
   if (!visible.length) {
     els.archiveState.textContent = query
       ? "没有匹配的文稿。可尝试标题或期号。"
-      : "此栏目暂无文稿。";
+      : takenDownList
+        ? "暂无下架视频。"
+        : "此栏目暂无文稿。";
   }
 }
 
@@ -1977,18 +2002,29 @@ function updateReadingBar() {
 }
 
 async function showArchive(generation, channel) {
-  currentArticle = null;
-  currentChannel = channel;
   try {
     sessionStorage.setItem("archive-channel", channel);
   } catch {
     /* ignore */
   }
+  takenDownList = false;
+  await showArchiveList(generation, channel, `${channelLabel(channel)}文稿`);
+}
+
+// /taken-down: the same list across all channels, taken-down episodes only.
+async function showTakenDown(generation) {
+  takenDownList = true;
+  await showArchiveList(generation, null, "下架合集");
+}
+
+async function showArchiveList(generation, channel, title) {
+  currentArticle = null;
+  currentChannel = channel;
   setView("browse");
   setPanelLevel("archive");
   renderArchiveHead();
   els.readingScroll.scrollTo({ top: 0 });
-  document.title = `${channelLabel(channel)}文稿 · 睡前消息知识库`;
+  document.title = `${title} · 睡前消息知识库`;
   els.archiveState.hidden = false;
   els.archiveState.textContent = "正在接收文稿目录…";
   try {
@@ -2183,6 +2219,11 @@ async function renderRoute() {
     }
     history.replaceState({}, "", "/");
     showChat();
+    return;
+  }
+
+  if (pathname === "/taken-down" || pathname === "/taken-down/") {
+    await showTakenDown(generation);
     return;
   }
 

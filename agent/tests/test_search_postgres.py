@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from psycopg2 import sql
 from psycopg2.extras import Json
-from src import main, search, search_db
+from src import main, search, search_db, vector_db
 from src.cache import LRUCache
 from src.search_text import SEARCH_VERSION, analyze, lexeme, term_weight
 from src.snapshots import snapshot_manager
@@ -502,3 +502,41 @@ def test_search_reads_only_snapshots_built_with_its_word_list(client, db):
     response = client.get("/search", params={"q": "贵州 债务"})
     assert response.status_code == 503
     assert response.json()["detail"] == "Search index is not ready"
+
+
+@needs_db
+def test_taken_down_marker_is_read_only_from_the_date_line(db):
+    links = "[YouTube](https://www.youtube.com/watch?v=x)"
+    heads = {
+        "tagged": f"发布日期 2026-12-13 | 下架 | {links}",
+        "tag_only": "发布日期 2026-12-13 | 下架",
+        "online": f"发布日期 2026-12-13 | {links}",
+        "other_word": f"发布日期 2026-12-13 | 下架重传 | {links}",
+        "body_mention": "发布日期 2026-12-13\n\n## 正文\n\n商品 | 下架 | 了",
+    }
+    schema = sql.Identifier("rag_s_down")
+    with db.cursor() as cur:
+        cur.execute(
+            sql.SQL(
+                "CREATE SCHEMA {s}; CREATE TABLE {s}.transcripts ("
+                "doc_id text, canonical_title text, source_title text, channel text, "
+                "publication_date text, source_hash text, updated_at timestamptz, "
+                "body_markdown text)"
+            ).format(s=schema)
+        )
+        for doc_id, head in heads.items():
+            cur.execute(
+                sql.SQL(
+                    "INSERT INTO {s}.transcripts (doc_id, body_markdown) VALUES (%s, %s)"
+                ).format(s=schema),
+                (doc_id, f"# 标题\n\n{head}\n\n## 正文\n"),
+            )
+    db.commit()
+    for rows in (
+        vector_db.list_transcripts("rag_s_down"),
+        vector_db.latest_desk("rag_s_down", 50, False),
+    ):
+        assert {row["doc_id"] for row in rows if row["taken_down"]} == {
+            "tagged",
+            "tag_only",
+        }

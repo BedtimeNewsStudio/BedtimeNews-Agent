@@ -786,6 +786,7 @@ def test_sitemap_contains_root_channels_articles_and_lastmods(client, monkeypatc
     assert locations == [
         "https://bedtime.blog/",
         "https://bedtime.blog/latest",
+        "https://bedtime.blog/taken-down",
         "https://bedtime.blog/transcripts?channel=ShuiQianXiaoXi",
         "https://bedtime.blog/transcripts?channel=ChanJingPoBiJi",
         "https://bedtime.blog/transcripts/ShuiQianXiaoXi/0001-0100/0001.md",
@@ -1186,6 +1187,60 @@ def _latest_desk_payload():
             }
         ],
     }
+
+
+def test_taken_down_badge_follows_the_title_in_both_lists(client, monkeypatch):
+    badge = f"{server._TAKEN_DOWN_BADGE}</span>"
+    desk = _latest_desk_payload()
+    assert "taken-down-badge" not in server._render_latest_desk(desk["items"])
+    desk["items"][0]["taken_down"] = True
+    assert f"再查“不想生不敢生”{badge}" in server._render_latest_desk(desk["items"])
+
+    uri = "ShuiQianXiaoXi/1101-1200/%s.md"
+    items = [
+        _index_item(uri % "1143", "【睡前消息1143】甲", "2026-12-13")
+        | {"taken_down": True},
+        _index_item(uri % "1144", "【睡前消息1144】乙", "2026-12-15")
+        | {"taken_down": False},
+    ]
+    html = server._render_archive_groups(items, "ShuiQianXiaoXi")
+    assert f"【睡前消息1143】甲{badge}" in html
+    assert html.count("taken-down-badge") == 1
+
+
+def test_taken_down_page_lists_every_channel_newest_first(client, monkeypatch):
+    def item(doc_id, title, day, channel, taken_down):
+        return _index_item(doc_id, title, day) | {
+            "channel": channel,
+            "taken_down": taken_down,
+        }
+
+    items = [
+        item("GaoJian/0001-0100/0013.md", "旧高见", "2025-01-02", "GaoJian", True),
+        item("ShuiQianXiaoXi/a/1144.md", "在线", "2026-12-15", "ShuiQianXiaoXi", False),
+        item(
+            "ShuiQianXiaoXi/a/1143.md", "新睡前", "2026-12-13", "ShuiQianXiaoXi", True
+        ),
+        item("CanKaoXinXi/a/0673.md", "中参考", "2026-11-15", "CanKaoXinXi", True),
+    ]
+    monkeypatch.setattr(
+        server, "_client", _FakeJsonClient(_json_upstream(200, {"items": items}))
+    )
+    response = client.get("/taken-down")
+    assert response.status_code == 200
+    listing = response.text.split('id="archive-groups"')[1].split('id="reader-view"')[0]
+    assert re.findall(r'archive-item-title">([^<]+)<', listing) == [
+        "新睡前",
+        "中参考",
+        "旧高见",
+    ]
+    assert 'href="/taken-down" data-route aria-current="page"' in response.text
+    assert "3 期节目" in response.text
+    search_field = r'<input class="archive-search"[^>]*\bhidden\b'
+    assert re.search(search_field, response.text)
+    assert not re.search(search_field, client.get("/transcripts?channel=GaoJian").text)
+    home = client.get("/").text
+    assert 'id="masthead-taken-down" href="/taken-down" data-route >' in home
 
 
 def test_home_renders_latest_desk_from_agent_cache(client, monkeypatch):

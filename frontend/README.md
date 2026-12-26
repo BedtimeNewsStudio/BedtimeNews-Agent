@@ -22,7 +22,8 @@ agent 后端；文稿列表与正文阅读器同源托管于 `/transcripts`。
   - **桌面（>900px）：** 常驻左右各半的双栏。左栏顶部是「AI对话 | 搜索」
     两个 tab；右栏是阅读栏，默认显示「最新文稿」（最近 50 篇，服务端渲染），
     也显示栏目列表或文稿正文。页头显示栏目链接（睡前消息 / 参考信息 / …）、
-    以竖线隔开的「最新文稿」（时钟图标），以及 GitHub 与主题按钮（圆角方框）。
+    以竖线隔开的「最新文稿」（时钟图标）和「下架合集」（圆圈斜线图标），
+    以及 GitHub 与主题按钮（圆角方框）。
     示例区按 8 类各 1 题、两列四行，下方有「浏览全部文稿」栏目入口。
   - **手机（≤900px）：** 检索（AI对话或搜索）与文稿全屏互斥；底栏「检索 | 文稿」
     左右半分，「检索」回到上次使用的 AI对话或搜索。从 AI 回答或搜索结果打开的
@@ -47,6 +48,10 @@ agent 后端；文稿列表与正文阅读器同源托管于 `/transcripts`。
   地址保持为该文稿，不被搜索覆盖。浏览器可通过 `/opensearch.xml` 把本站
   添加为站内搜索
 - 「最新文稿」有独立地址 `/latest`（桌面与首页相同；手机直接全屏显示列表）
+- B站原视频已下架的文稿，在栏目列表和「最新文稿」的标题后显示「下架」徽章。
+  标记来自文稿仓日期行的 `| 下架` 字段（`发布日期 YYYY-MM-DD | 下架 | …`）
+- 「下架合集」（`/taken-down`）把全部栏目的下架文稿列在一个列表里，发布时间新→旧。
+  页头入口仅桌面显示；手机可直接打开该地址
 - 栏目 chips + 文稿列表（发布时间新→旧，无日期沉底）+ 正文阅读
 - 桌面文稿页 GitHub Edit（指向 Transcripts 仓库 `edit/main/contents/…`）
 - 实时 SSE 流式输出与可见流水线步骤
@@ -70,7 +75,7 @@ Frontend：
 
 - **server.py** — FastAPI：托管 `static/`，服务端渲染首页、栏目页与文稿页，
   `/api/starters`、文稿与关键词搜索 API 代理、`/chat` SSE 代理、
-  `/search`、`/latest` 页面、附录来源快照、robots/sitemap/OpenSearch/短链接、健康检查端点
+  `/search`、`/latest`、`/taken-down` 页面、附录来源快照、robots/sitemap/OpenSearch/短链接、健康检查端点
 - **starters.py** — 示例问题数据（类别 + 问题）与搜索 starter
 - **static/index.html** — 标记、主题引导脚本、底栏 tab、对话模板
 - **static/styles.css** — 纯色设计令牌与桌面/手机布局
@@ -86,6 +91,7 @@ Frontend：
 | ---- | -------------------------------- | -------------------------------------------------------------------------- |
 | GET  | `/`                              | 首页：带规范链接与 SEO 元数据渲染的 SPA 外壳（`static/index.html`）        |
 | GET  | `/latest`                        | 最新文稿（同首页的阅读栏，带 `ItemList` 结构化数据）                       |
+| GET  | `/taken-down`                    | 下架合集（全部栏目中B站原视频已下架的文稿）                                |
 | GET  | `/search?q={keyword}`            | 打开「搜索」tab；带 `q` 时预填并立即搜索（结果页 `noindex`、无 canonical） |
 | GET  | `/transcripts?channel={channel}` | 服务端渲染的栏目列表（不带 channel 的 `/transcripts`：`308` 到 `/`）       |
 | GET  | `/transcripts/{doc_id}`          | 服务端渲染的文稿页                                                         |
@@ -100,7 +106,7 @@ Frontend：
 | GET  | `/index.html`                    | `308` 重定向到 `/`                                                         |
 | GET  | `/robots.txt`                    | 允许抓取，但禁止 `/snapshots/`，并指向 sitemap                             |
 | GET  | `/snapshots/{shard}/{name}`      | 附录来源快照：渲染的网页文本，或原始 PDF/图片等文件（`noindex`；未设置 `SNAPSHOTS_DIR` 时 `404`） |
-| GET  | `/sitemap.xml`                   | 首页、`/latest`、各栏目列表及全部文稿                                      |
+| GET  | `/sitemap.xml`                   | 首页、`/latest`、`/taken-down`、各栏目列表及全部文稿                       |
 | GET  | `/opensearch.xml`                | OpenSearch 描述，浏览器站内搜索指向 `/search?q=`                           |
 | GET  | `/s/{short_id}`                  | 短链接，`302` 跳转到文稿                                                   |
 

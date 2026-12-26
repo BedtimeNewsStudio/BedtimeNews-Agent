@@ -27,8 +27,9 @@ See the [main README](../README.en.md) for full-stack setup.
     「AI对话 | 搜索」tabs; the right half is the reading pane, showing「最新文稿」
     (the latest 50, server-rendered) by default, or a channel list or a
     transcript. Masthead shows channel links, a「最新文稿」link (clock icon)
-    after a vertical divider, and framed GitHub + theme controls. Starters:
-    one question per category in a 2×4 grid, plus「浏览全部文稿」channel links.
+    and a「下架合集」link (slashed-circle icon) after a vertical divider, and
+    framed GitHub + theme controls. Starters: one question per category in a
+    2×4 grid, plus「浏览全部文稿」channel links.
   - **Mobile (≤900px):** full-screen 检索 (AI chat or search) **or**
     archive/reader; bottom tabs「检索 | 文稿」split the bar in half, and
     「检索」returns to whichever of AI chat or search was last in use. A
@@ -60,6 +61,12 @@ See the [main README](../README.en.md) for full-stack setup.
   `/opensearch.xml`
 - 「最新文稿」has its own address, `/latest` (same as the home page on desktop;
   full-screen list on mobile)
+- Transcripts whose official Bilibili video was taken down carry a「下架」badge
+  after the title in the channel lists and「最新文稿」. The marker is the
+  `| 下架` field on the date line in the transcripts repo
+  (`发布日期 YYYY-MM-DD | 下架 | …`)
+- 「下架合集」(`/taken-down`) lists the taken-down transcripts of every channel
+  together, newest first. The masthead link is desktop-only; the address also works on mobile
 - Channel chips, newest-first archive lists (undated last), article reader
 - Desktop GitHub Edit link into
   `BedtimeNews-Transcripts/edit/main/contents/…`
@@ -89,7 +96,7 @@ The frontend:
 
 - **server.py** — FastAPI: `static/`, server-rendered home, channel and
   transcript pages, `/api/starters`, transcript and keyword-search API proxies,
-  `/chat` SSE proxy, the `/search` and `/latest` pages, appendix source
+  `/chat` SSE proxy, the `/search`, `/latest` and `/taken-down` pages, appendix source
   snapshots, robots/sitemap/OpenSearch/short links, health endpoints
 - **starters.py** — sample-question data (categories + questions) and search
   starters
@@ -108,6 +115,7 @@ The frontend:
 | ------ | -------------------------------- | ------------------------------------------------------------------------------------------ |
 | GET    | `/`                              | Home page: the SPA shell (`static/index.html`) rendered with canonical/SEO metadata        |
 | GET    | `/latest`                        | Latest transcripts (the home page's reading pane, with `ItemList` structured data)         |
+| GET    | `/taken-down`                    | Every channel's transcripts whose Bilibili video was taken down                            |
 | GET    | `/search?q={keyword}`            | Opens the「搜索」tab; with `q`, prefilled and run at once (results `noindex`, no canonical)  |
 | GET    | `/transcripts?channel={channel}` | Server-rendered channel list (`/transcripts` without a channel: `308` to `/`)              |
 | GET    | `/transcripts/{doc_id}`          | Server-rendered transcript page                                                            |
@@ -122,7 +130,7 @@ The frontend:
 | GET    | `/index.html`                    | `308` redirect to `/`                                                                      |
 | GET    | `/robots.txt`                    | Allows crawling except `/snapshots/`; points at the sitemap                                 |
 | GET    | `/snapshots/{shard}/{name}`      | Appendix source snapshot: rendered page text, or an original PDF/image/file (`noindex`; `404` when `SNAPSHOTS_DIR` is unset) |
-| GET    | `/sitemap.xml`                   | Home, `/latest`, channel lists, every transcript                                           |
+| GET    | `/sitemap.xml`                   | Home, `/latest`, `/taken-down`, channel lists, every transcript                            |
 | GET    | `/opensearch.xml`                | OpenSearch description; browser site search points at `/search?q=`                         |
 | GET    | `/s/{short_id}`                  | Short link, `302` to the transcript                                                        |
 

@@ -32,7 +32,8 @@ completa de la pila.
     defecto muestra「最新文稿」(las 50 más recientes, renderizadas en el
     servidor), o bien la lista de un programa o una transcripción. El
     encabezado muestra los enlaces de programa (睡前消息 / 参考信息 / …), un
-    enlace「最新文稿」(icono de reloj) tras un separador vertical, y controles
+    enlace「最新文稿」(icono de reloj) y otro「下架合集」(icono de círculo
+    tachado) tras un separador vertical, y controles
     de GitHub y tema enmarcados (esquinas redondeadas). Inicios: una pregunta
     por categoría en una cuadrícula de 2×4, más los enlaces「浏览全部文稿」.
   - **Móvil (≤900px):** 检索 (chat con IA o búsqueda) **o** archivo/lector a
@@ -72,6 +73,14 @@ completa de la pila.
   añadir el sitio como buscador mediante `/opensearch.xml`
 - 「最新文稿」tiene dirección propia, `/latest` (igual que el inicio en
   escritorio; lista a pantalla completa en móvil)
+- Las transcripciones cuyo vídeo oficial de Bilibili fue retirado llevan la
+  insignia「下架」tras el título en las listas de programa y en「最新文稿」. La
+  marca es el campo `| 下架` de la línea de fecha en el repositorio de
+  transcripciones (`发布日期 YYYY-MM-DD | 下架 | …`)
+- 「下架合集」(`/taken-down`) reúne las transcripciones retiradas de todos los
+  programas, de más nueva a más vieja. El
+  enlace del encabezado es solo de escritorio; la dirección también funciona
+  en móvil
 - Chips de canal, listas de archivo ordenadas de más nueva a más vieja (sin
   fecha al final), lector de artículos
 - Enlace de edición de GitHub en escritorio hacia
@@ -105,7 +114,7 @@ El frontend:
   servidor la página de inicio, las de programa y las de transcripción, expone
   `/api/starters`, proxy de las APIs de transcripciones y búsqueda por palabras,
   proxy del SSE de
-  `/chat`, las páginas `/search` y `/latest`, instantáneas de fuentes del
+  `/chat`, las páginas `/search`, `/latest` y `/taken-down`, instantáneas de fuentes del
   apéndice, robots/sitemap/OpenSearch/enlaces cortos y endpoints de salud
 - **starters.py** — datos de preguntas de muestra (categorías + preguntas) e
   inicios de búsqueda
@@ -126,6 +135,7 @@ El frontend:
 | ------ | -------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | GET    | `/`                              | Inicio: el armazón de la SPA (`static/index.html`) con metadatos canónicos/SEO                            |
 | GET    | `/latest`                        | Últimas transcripciones (el panel de lectura del inicio, con datos estructurados `ItemList`)              |
+| GET    | `/taken-down`                    | Transcripciones de todos los programas cuyo vídeo de Bilibili fue retirado                                |
 | GET    | `/search?q={keyword}`            | Abre la pestaña「搜索」; con `q`, la rellena y busca al instante (resultados `noindex`, sin canónica)      |
 | GET    | `/transcripts?channel={channel}` | Lista de un programa renderizada en el servidor (`/transcripts` sin programa: `308` a `/`)                |
 | GET    | `/transcripts/{doc_id}`          | Página de transcripción renderizada en el servidor                                                        |
@@ -140,7 +150,7 @@ El frontend:
 | GET    | `/index.html`                    | Redirección `308` a `/`                                                                                   |
 | GET    | `/robots.txt`                    | Permite el rastreo salvo `/snapshots/`; apunta al sitemap                                                 |
 | GET    | `/snapshots/{shard}/{name}`      | Instantánea de una fuente del apéndice: texto renderizado, o un PDF/imagen/archivo original (`noindex`; `404` si `SNAPSHOTS_DIR` no está definido) |
-| GET    | `/sitemap.xml`                   | Inicio, `/latest`, listas por programa y cada transcripción                                               |
+| GET    | `/sitemap.xml`                   | Inicio, `/latest`, `/taken-down`, listas por programa y cada transcripción                                |
 | GET    | `/opensearch.xml`                | Descripción OpenSearch; la búsqueda del navegador apunta a `/search?q=`                                   |
 | GET    | `/s/{short_id}`                  | Enlace corto, `302` a la transcripción                                                                    |
 

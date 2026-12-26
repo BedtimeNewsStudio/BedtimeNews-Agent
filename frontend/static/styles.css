@@ -234,7 +234,8 @@ body {
   color: var(--text);
 }
 
-body[data-panel="latest"] .masthead-latest {
+body[data-panel="latest"] #masthead-latest,
+.masthead-latest[aria-current="page"] {
   color: var(--text);
   font-weight: 600;
   box-shadow: inset 0 -2px 0 var(--accent);
@@ -2010,6 +2011,21 @@ body[data-mode="search"] .chat-pane {
   transition: color 0.18s var(--ease);
 }
 
+/* Follows the title text in the channel lists and the latest desk. */
+.taken-down-badge {
+  display: inline-block;
+  margin-left: 0.45em;
+  padding: 0.1em 0.45em;
+  border-radius: 0.35em;
+  background: #b3372f;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  vertical-align: 0.1em;
+}
+
 .archive-item-source {
   grid-column: 1 / -1;
   grid-row: 2;
@@ -2429,6 +2445,25 @@ body[data-mode="search"] .chat-pane {
     border-left: 1px solid var(--line);
   }
 
+  /* The narrowest desktop widths: give the version's room and some air to the
+     channel links, so all of them stay visible beside the two extra links. */
+  @media (max-width: 1060px) {
+    .masthead-brand .app-version {
+      display: none;
+    }
+
+    .masthead-latest-group {
+      margin-left: 0.25rem;
+      padding-left: 0.35rem;
+    }
+
+    .masthead-latest {
+      gap: 0.25rem;
+      padding-inline: 0.35rem;
+      font-size: 0.85rem;
+    }
+  }
+
   /* The desk half is permanent: the pane sits at 50% from first paint (the
      server-rendered home page carries the desk), so no open/close animation
      exists and the tabs live over the chat column unconditionally. */
@@ -2487,7 +2522,8 @@ body[data-mode="search"] .chat-pane {
 
   /* The lifted title leaves the latest head empty; drop its leftover margin
      so the list starts level with the archive's search field. */
-  .latest-head {
+  .latest-head,
+  .archive-head:has(.archive-search[hidden]) {
     margin-bottom: 0;
   }
 
