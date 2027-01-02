@@ -3,7 +3,26 @@ name: CI
 on:
   push:
     branches: [main]
+    # A license-only change does not affect lint, compose, or tests.
+    paths-ignore:
+      - "LICENSE"
+      - "**/LICENSE"
+      - "LICENSE.*"
+      - "**/LICENSE.*"
+      - "LICENSE-*"
+      - "**/LICENSE-*"
+      - "LICENSES/**"
+      - "**/LICENSES/**"
   pull_request:
+    paths-ignore:
+      - "LICENSE"
+      - "**/LICENSE"
+      - "LICENSE.*"
+      - "**/LICENSE.*"
+      - "LICENSE-*"
+      - "**/LICENSE-*"
+      - "LICENSES/**"
+      - "**/LICENSES/**"
 
 # Cancel superseded runs on the same branch/PR to save runner time.
 concurrency:
